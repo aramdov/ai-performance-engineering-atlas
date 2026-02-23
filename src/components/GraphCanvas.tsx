@@ -1,0 +1,344 @@
+import { useRef, useState, useEffect, useCallback } from 'react';
+import * as d3 from 'd3';
+import type { GraphNode, GraphEdge, SimNode, NodeShape, Era, ClusterName, EdgeType } from '../types/graph';
+import { useForceSimulation } from '../hooks/useForceSimulation';
+import { NODE_COLORS, EDGE_COLORS, CLUSTER_COLORS } from '../constants/colors';
+
+interface GraphCanvasProps {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  selectedNodeId: string | null;
+  filterEra: Era | 'all';
+  onNodeSelect: (nodeId: string | null) => void;
+}
+
+const NODE_RADIUS = 14;
+
+const ERA_COLORS: Record<Era, string> = {
+  'pre2020': '#555',
+  '2020-2022': '#777',
+  '2023+': '#aaa',
+};
+
+function shapePath(shape: NodeShape, r: number): string | null {
+  if (shape === 'hexagon') {
+    const pts = Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      return `${r * Math.cos(a)},${r * Math.sin(a)}`;
+    });
+    return `M${pts.join('L')}Z`;
+  }
+  if (shape === 'square') {
+    return `M${-r},${-r}L${r},${-r}L${r},${r}L${-r},${r}Z`;
+  }
+  if (shape === 'pentagon') {
+    const pts = Array.from({ length: 5 }, (_, i) => {
+      const a = (2 * Math.PI / 5) * i - Math.PI / 2;
+      return `${r * Math.cos(a)},${r * Math.sin(a)}`;
+    });
+    return `M${pts.join('L')}Z`;
+  }
+  return null; // circle
+}
+
+function hullPoints(nodePositions: { x: number; y: number }[], padding: number): [number, number][] | null {
+  if (nodePositions.length < 2) return null;
+
+  const pts: [number, number][] = [];
+  for (const n of nodePositions) {
+    // Add points around each node to create padding
+    for (let a = 0; a < 2 * Math.PI; a += Math.PI / 4) {
+      pts.push([n.x + padding * Math.cos(a), n.y + padding * Math.sin(a)]);
+    }
+  }
+  return d3.polygonHull(pts);
+}
+
+export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSelect }: GraphCanvasProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+
+  // Store refs for D3 selections so effects can access them
+  const gRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
+
+  // Measure container
+  useEffect(() => {
+    const parent = svgRef.current?.parentElement;
+    if (!parent) return;
+
+    const ro = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        setDimensions({ width, height });
+      }
+    });
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, []);
+
+  // Tick handler: update positions via D3
+  const onTick = useCallback((_simNodes: SimNode[]) => {
+    const g = gRef.current;
+    if (!g) return;
+
+    // Update edges
+    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
+      .attr('x1', d => d.source.x)
+      .attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x)
+      .attr('y2', d => d.target.y);
+
+    // Update node groups
+    g.selectAll<SVGGElement, SimNode>('.node-group')
+      .attr('transform', d => `translate(${d.x},${d.y})`);
+
+    // Update hulls
+    const clusterMap = new Map<ClusterName, { x: number; y: number }[]>();
+    for (const n of _simNodes) {
+      if (n.hidden) continue;
+      if (!clusterMap.has(n.cluster)) clusterMap.set(n.cluster, []);
+      clusterMap.get(n.cluster)!.push({ x: n.x, y: n.y });
+    }
+
+    g.selectAll<SVGPathElement, ClusterName>('.cluster-hull')
+      .attr('d', cluster => {
+        const positions = clusterMap.get(cluster);
+        if (!positions) return '';
+        const hull = hullPoints(positions, 40);
+        if (!hull) return '';
+        return `M${hull.map(p => p.join(',')).join('L')}Z`;
+      });
+
+    // Update cluster labels
+    g.selectAll<SVGTextElement, ClusterName>('.cluster-label')
+      .attr('x', cluster => {
+        const positions = clusterMap.get(cluster);
+        if (!positions || positions.length === 0) return 0;
+        return d3.mean(positions, p => p.x) ?? 0;
+      })
+      .attr('y', cluster => {
+        const positions = clusterMap.get(cluster);
+        if (!positions || positions.length === 0) return 0;
+        return (d3.min(positions, p => p.y) ?? 0) - 50;
+      });
+  }, []);
+
+  const { simNodesRef, dragHandlers } = useForceSimulation({
+    nodes, edges, width: dimensions.width, height: dimensions.height, onTick,
+  });
+
+  // Main D3 setup effect
+  useEffect(() => {
+    if (!svgRef.current || !dimensions.width || !dimensions.height) return;
+    if (!nodes.length) return;
+
+    const svg = d3.select(svgRef.current);
+    svg.selectAll('*').remove();
+
+    // --- Defs ---
+    const defs = svg.append('defs');
+
+    // Arrowhead markers per edge type
+    const edgeTypes: EdgeType[] = ['enables', 'conflicts', 'prerequisite', 'subsumes', 'composable'];
+    for (const et of edgeTypes) {
+      defs.append('marker')
+        .attr('id', `arrow-${et}`)
+        .attr('viewBox', '0 -5 10 10')
+        .attr('refX', 22)
+        .attr('refY', 0)
+        .attr('markerWidth', 6)
+        .attr('markerHeight', 6)
+        .attr('orient', 'auto')
+        .append('path')
+        .attr('d', 'M0,-4L10,0L0,4')
+        .attr('fill', EDGE_COLORS[et])
+        .attr('fill-opacity', 0.6);
+    }
+
+    // Glow filter
+    const filter = defs.append('filter')
+      .attr('id', 'glow')
+      .attr('x', '-50%').attr('y', '-50%')
+      .attr('width', '200%').attr('height', '200%');
+    filter.append('feGaussianBlur')
+      .attr('stdDeviation', '3')
+      .attr('result', 'blur');
+    const merge = filter.append('feMerge');
+    merge.append('feMergeNode').attr('in', 'blur');
+    merge.append('feMergeNode').attr('in', 'SourceGraphic');
+
+    // --- Zoom ---
+    const g = svg.append('g');
+    gRef.current = g;
+
+    const zoom = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.2, 5])
+      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
+        g.attr('transform', event.transform.toString());
+      });
+
+    svg.call(zoom);
+
+    // Click on background to deselect
+    svg.on('click', (event: MouseEvent) => {
+      if (event.target === svgRef.current) {
+        onNodeSelect(null);
+      }
+    });
+
+    // --- Cluster hulls ---
+    const clusters = [...new Set(nodes.map(n => n.cluster))] as ClusterName[];
+
+    g.selectAll('.cluster-hull')
+      .data(clusters)
+      .join('path')
+      .attr('class', 'cluster-hull')
+      .attr('fill', c => CLUSTER_COLORS[c])
+      .attr('fill-opacity', 0.04)
+      .attr('stroke', c => CLUSTER_COLORS[c])
+      .attr('stroke-opacity', 0.12)
+      .attr('stroke-width', 1);
+
+    // Cluster labels
+    g.selectAll('.cluster-label')
+      .data(clusters)
+      .join('text')
+      .attr('class', 'cluster-label')
+      .attr('text-anchor', 'middle')
+      .attr('fill', c => CLUSTER_COLORS[c])
+      .attr('fill-opacity', 0.35)
+      .attr('font-size', '13px')
+      .attr('font-weight', 'bold')
+      .text(c => c.charAt(0).toUpperCase() + c.slice(1));
+
+    // --- Edges ---
+    const edgeData = edges.map(e => {
+      const sourceNode = simNodesRef.current.find(n => n.id === e.source);
+      const targetNode = simNodesRef.current.find(n => n.id === e.target);
+      return { source: sourceNode!, target: targetNode!, type: e.type, note: e.note };
+    }).filter(e => e.source && e.target);
+
+    g.selectAll('.edge-line')
+      .data(edgeData)
+      .join('line')
+      .attr('class', 'edge-line')
+      .attr('stroke', d => EDGE_COLORS[d.type])
+      .attr('stroke-width', 1.2)
+      .attr('stroke-opacity', 0.45)
+      .attr('marker-end', d => `url(#arrow-${d.type})`);
+
+    // --- Node groups ---
+    const handlers = dragHandlers();
+
+    const nodeGroups = g.selectAll<SVGGElement, SimNode>('.node-group')
+      .data(simNodesRef.current, (d: SimNode) => d.id)
+      .join('g')
+      .attr('class', 'node-group')
+      .attr('cursor', 'pointer')
+      .call(d3.drag<SVGGElement, SimNode>()
+        .on('start', handlers.start)
+        .on('drag', handlers.drag)
+        .on('end', handlers.end))
+      .on('click', (event: MouseEvent, d: SimNode) => {
+        event.stopPropagation();
+        onNodeSelect(d.id);
+      });
+
+    // Node shapes
+    nodeGroups.each(function (d) {
+      const el = d3.select(this);
+      const path = shapePath(d.shape, NODE_RADIUS);
+      if (path) {
+        el.append('path')
+          .attr('d', path)
+          .attr('fill', NODE_COLORS[d.color])
+          .attr('fill-opacity', 0.15)
+          .attr('stroke', NODE_COLORS[d.color])
+          .attr('stroke-width', 1.5)
+          .attr('filter', 'url(#glow)');
+      } else {
+        el.append('circle')
+          .attr('r', NODE_RADIUS)
+          .attr('fill', NODE_COLORS[d.color])
+          .attr('fill-opacity', 0.15)
+          .attr('stroke', NODE_COLORS[d.color])
+          .attr('stroke-width', 1.5)
+          .attr('filter', 'url(#glow)');
+      }
+    });
+
+    // Era dots
+    nodeGroups.append('circle')
+      .attr('class', 'era-dot')
+      .attr('cx', NODE_RADIUS * 0.65)
+      .attr('cy', -NODE_RADIUS * 0.65)
+      .attr('r', 2.5)
+      .attr('fill', d => ERA_COLORS[d.era]);
+
+    // Labels
+    nodeGroups.append('text')
+      .attr('class', 'node-label')
+      .attr('text-anchor', 'middle')
+      .attr('dy', 24)
+      .attr('fill', '#c8c8d0')
+      .attr('font-size', '9px')
+      .attr('paint-order', 'stroke')
+      .attr('stroke', '#0a0a1a')
+      .attr('stroke-width', 3)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round')
+      .text(d => d.label);
+
+  }, [nodes, edges, dimensions, dragHandlers, onNodeSelect, simNodesRef]);
+
+  // Effect for selectedNodeId changes (highlighting)
+  useEffect(() => {
+    const g = gRef.current;
+    if (!g) return;
+
+    if (selectedNodeId == null) {
+      // Restore all
+      g.selectAll('.node-group').attr('opacity', 1);
+      g.selectAll('.edge-line').attr('opacity', 0.45);
+      return;
+    }
+
+    // Find connected node ids
+    const connectedIds = new Set<string>();
+    connectedIds.add(selectedNodeId);
+    for (const e of edges) {
+      if (e.source === selectedNodeId) connectedIds.add(e.target);
+      if (e.target === selectedNodeId) connectedIds.add(e.source);
+    }
+
+    g.selectAll<SVGGElement, SimNode>('.node-group')
+      .attr('opacity', d => connectedIds.has(d.id) ? 1 : 0.15);
+
+    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
+      .attr('opacity', d =>
+        d.source.id === selectedNodeId || d.target.id === selectedNodeId ? 0.45 : 0.05
+      );
+  }, [selectedNodeId, edges]);
+
+  // Effect for filterEra changes (dimming)
+  useEffect(() => {
+    const g = gRef.current;
+    if (!g) return;
+
+    if (filterEra === 'all') {
+      g.selectAll('.node-group').attr('opacity', 1);
+      g.selectAll('.edge-line').attr('opacity', 0.45);
+      return;
+    }
+
+    g.selectAll<SVGGElement, SimNode>('.node-group')
+      .attr('opacity', d => d.era === filterEra ? 1 : 0.06);
+
+    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
+      .attr('opacity', d =>
+        d.source.era === filterEra && d.target.era === filterEra ? 0.45 : 0.03
+      );
+  }, [filterEra]);
+
+  return <svg ref={svgRef} style={{ width: '100%', height: '100%' }} />;
+}
