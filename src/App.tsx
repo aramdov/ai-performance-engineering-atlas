@@ -4,7 +4,7 @@ import { GraphCanvas } from './components/GraphCanvas';
 import { Legend } from './components/Legend';
 import { TemporalFilter } from './components/TemporalFilter';
 import { NodeDetail } from './components/NodeDetail';
-import SearchBar from './components/SearchBar';
+import { SearchBar } from './components/SearchBar';
 import type { Era } from './types/graph';
 
 function App() {
@@ -60,7 +60,7 @@ function App() {
         color: '#444',
         zIndex: 10,
       }}>
-        Built with React + D3 · Data: 61 nodes · 78 edges · 15 papers
+        Built with React + D3 · Data: {nodes.length} nodes · {edges.length} edges
       </div>
     </div>
   );

@@ -30,7 +30,7 @@ function searchNodes(nodes: GraphNode[], query: string): SearchResult[] {
   return [...labelMatches, ...descriptionMatches].slice(0, 8);
 }
 
-export default function SearchBar({ nodes, onSelect }: SearchBarProps) {
+export function SearchBar({ nodes, onSelect }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [highlightIndex, setHighlightIndex] = useState(-1);

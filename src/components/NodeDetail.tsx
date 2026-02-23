@@ -253,7 +253,6 @@ export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDeta
           {/* Key Insight */}
           {node.keyInsight && (
             <div style={{ marginTop: 16 }}>
-              <div style={sectionHeaderStyle}>Key Insight</div>
               <div style={insightBoxStyle(nodeColor)}>
                 <div style={insightLabelStyle}>Key Insight</div>
                 <div style={insightContentStyle}>{node.keyInsight}</div>

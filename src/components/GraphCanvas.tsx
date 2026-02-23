@@ -127,10 +127,19 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
     nodes, edges, width: dimensions.width, height: dimensions.height, onTick,
   });
 
-  // Main D3 setup effect
+  // Track whether SVG has been initialized
+  const initializedRef = useRef(false);
+  // Store onNodeSelect in a ref to avoid recreating SVG when callback identity changes
+  const onNodeSelectRef = useRef(onNodeSelect);
+  onNodeSelectRef.current = onNodeSelect;
+
+  // Main D3 setup effect — runs once when nodes/edges are available and dimensions are known.
+  // Does NOT re-run on dimension changes (that would destroy the settled layout).
   useEffect(() => {
     if (!svgRef.current || !dimensions.width || !dimensions.height) return;
-    if (!nodes.length) return;
+    if (!nodes.length || !simNodesRef.current.length) return;
+    if (initializedRef.current) return;
+    initializedRef.current = true;
 
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
@@ -182,7 +191,7 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
     // Click on background to deselect
     svg.on('click', (event: MouseEvent) => {
       if (event.target === svgRef.current) {
-        onNodeSelect(null);
+        onNodeSelectRef.current(null);
       }
     });
 
@@ -212,11 +221,15 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
       .text(c => c.charAt(0).toUpperCase() + c.slice(1));
 
     // --- Edges ---
-    const edgeData = edges.map(e => {
-      const sourceNode = simNodesRef.current.find(n => n.id === e.source);
-      const targetNode = simNodesRef.current.find(n => n.id === e.target);
-      return { source: sourceNode!, target: targetNode!, type: e.type, note: e.note };
-    }).filter(e => e.source && e.target);
+    const nodeIndex = new Map(simNodesRef.current.map(n => [n.id, n]));
+    const edgeData = edges
+      .map(e => ({
+        source: nodeIndex.get(e.source)!,
+        target: nodeIndex.get(e.target)!,
+        type: e.type,
+        note: e.note,
+      }))
+      .filter(e => e.source && e.target);
 
     g.selectAll('.edge-line')
       .data(edgeData)
@@ -241,7 +254,7 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
         .on('end', handlers.end))
       .on('click', (event: MouseEvent, d: SimNode) => {
         event.stopPropagation();
-        onNodeSelect(d.id);
+        onNodeSelectRef.current(d.id);
       });
 
     // Node shapes
@@ -289,56 +302,46 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
       .attr('stroke-linejoin', 'round')
       .text(d => d.label);
 
-  }, [nodes, edges, dimensions, dragHandlers, onNodeSelect, simNodesRef]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, edges, dimensions, simNodesRef]);
 
-  // Effect for selectedNodeId changes (highlighting)
+  // Unified opacity effect: handles both selection highlighting AND era filtering
+  // without clobbering each other (C1 fix from code review)
   useEffect(() => {
     const g = gRef.current;
     if (!g) return;
 
-    if (selectedNodeId == null) {
-      // Restore all
-      g.selectAll('.node-group').attr('opacity', 1);
-      g.selectAll('.edge-line').attr('opacity', 0.45);
-      return;
-    }
-
-    // Find connected node ids
+    // Build connected set for selection
     const connectedIds = new Set<string>();
-    connectedIds.add(selectedNodeId);
-    for (const e of edges) {
-      if (e.source === selectedNodeId) connectedIds.add(e.target);
-      if (e.target === selectedNodeId) connectedIds.add(e.source);
+    if (selectedNodeId != null) {
+      connectedIds.add(selectedNodeId);
+      for (const e of edges) {
+        if (e.source === selectedNodeId) connectedIds.add(e.target);
+        if (e.target === selectedNodeId) connectedIds.add(e.source);
+      }
     }
 
     g.selectAll<SVGGElement, SimNode>('.node-group')
-      .attr('opacity', d => connectedIds.has(d.id) ? 1 : 0.15);
+      .attr('opacity', d => {
+        let opacity = 1;
+        if (filterEra !== 'all' && d.era !== filterEra) opacity = 0.06;
+        if (selectedNodeId != null && !connectedIds.has(d.id)) opacity = Math.min(opacity, 0.15);
+        return opacity;
+      });
 
     g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
-      .attr('opacity', d =>
-        d.source.id === selectedNodeId || d.target.id === selectedNodeId ? 0.45 : 0.05
-      );
-  }, [selectedNodeId, edges]);
-
-  // Effect for filterEra changes (dimming)
-  useEffect(() => {
-    const g = gRef.current;
-    if (!g) return;
-
-    if (filterEra === 'all') {
-      g.selectAll('.node-group').attr('opacity', 1);
-      g.selectAll('.edge-line').attr('opacity', 0.45);
-      return;
-    }
-
-    g.selectAll<SVGGElement, SimNode>('.node-group')
-      .attr('opacity', d => d.era === filterEra ? 1 : 0.06);
-
-    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
-      .attr('opacity', d =>
-        d.source.era === filterEra && d.target.era === filterEra ? 0.45 : 0.03
-      );
-  }, [filterEra]);
+      .attr('opacity', d => {
+        let opacity = 0.45;
+        if (filterEra !== 'all' && !(d.source.era === filterEra && d.target.era === filterEra)) {
+          opacity = 0.03;
+        }
+        if (selectedNodeId != null) {
+          const isConnected = d.source.id === selectedNodeId || d.target.id === selectedNodeId;
+          if (!isConnected) opacity = Math.min(opacity, 0.05);
+        }
+        return opacity;
+      });
+  }, [selectedNodeId, filterEra, edges]);
 
   return <svg ref={svgRef} style={{ width: '100%', height: '100%' }} />;
 }
