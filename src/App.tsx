@@ -19,6 +19,22 @@ function App() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+      <div style={{
+        position: 'absolute',
+        top: 14,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        textAlign: 'center',
+        zIndex: 10,
+        pointerEvents: 'none',
+      }}>
+        <h1 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', letterSpacing: '0.5px', margin: 0 }}>
+          HPC &amp; LLM Performance Engineering
+        </h1>
+        <p style={{ fontSize: '10px', color: '#666', marginTop: 2 }}>
+          Knowledge Graph · Click nodes for details · ⌘K to search
+        </p>
+      </div>
       <GraphCanvas
         nodes={nodes}
         edges={edges}
@@ -36,6 +52,16 @@ function App() {
         paperIndex={paperIndex}
         onClose={() => setSelectedNodeId(null)}
       />
+      <div style={{
+        position: 'absolute',
+        bottom: 10,
+        right: 14,
+        fontSize: '9px',
+        color: '#444',
+        zIndex: 10,
+      }}>
+        Built with React + D3 · Data: 61 nodes · 78 edges · 15 papers
+      </div>
     </div>
   );
 }
