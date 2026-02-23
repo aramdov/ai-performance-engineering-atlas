@@ -1,73 +1,150 @@
-# React + TypeScript + Vite
+# HPC & LLM Performance Engineering — Knowledge Graph
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive force-directed knowledge graph mapping the landscape of techniques, concepts, hardware constraints, and open problems in high-performance computing and LLM inference/training optimization.
 
-Currently, two official plugins are available:
+![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![D3](https://img.shields.io/badge/D3.js-v7-orange)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Why this exists
 
-## React Compiler
+The performance engineering space for LLMs moves fast. Papers, techniques, and systems stack on top of each other in ways that aren't obvious — Flash Attention enables vLLM, speculative decoding conflicts with continuous batching, ZeRO stages form a subsumption chain. This graph puts all of it in one frame so you can see the relationships.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What's in the graph
 
-## Expanding the ESLint configuration
+- **61 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
+- **78 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
+- **15 seminal papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
+- **Temporal layers**: pre-2020 / 2020–2022 / 2023+
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Node encoding
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Shape | Meaning |
+|-------|---------|
+| Hexagon | Technique |
+| Circle | Concept |
+| Square | Hardware constraint |
+| Pentagon | Open problem |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+| Color | Domain |
+|-------|--------|
+| Orange | Memory optimization |
+| Blue | Parallelism |
+| Purple | Quantization |
+| Yellow | Scheduling / batching |
+| Green | Kernels / compute |
+| Cyan | Systems / frameworks |
+| Red | Emerging / contested |
+| White | Foundational |
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting started
+
+```bash
+cd perf-eng-graph
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open `http://localhost:5173` in your browser.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Production build
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build    # outputs to dist/
+npm run preview  # preview the production build locally
 ```
+
+## How to use
+
+- **Click a node** to see its description, key insight, paper references, and connections
+- **Drag nodes** to rearrange the force layout
+- **Zoom/pan** with scroll wheel and click-drag on background
+- **`Cmd+K`** to open search — fuzzy matches on node labels and descriptions
+- **Temporal filter** (top-right) dims nodes outside the selected era
+- **Click background** to deselect and restore the full graph
+
+## Project structure
+
+```
+perf-eng-graph/
+  data/
+    nodes.json          # Graph nodes with metadata, key insights, paper links
+    edges.json          # Directed relationships between nodes
+    papers.json         # Seminal paper references (title, authors, year, arXiv)
+  src/
+    types/graph.ts      # TypeScript domain model (GraphNode, GraphEdge, Paper, etc.)
+    constants/colors.ts # Color scheme for nodes, edges, and clusters
+    hooks/
+      useGraphData.ts       # Loads and indexes JSON data
+      useForceSimulation.ts # D3 force simulation with cluster gravity
+    components/
+      GraphCanvas.tsx    # Core SVG rendering (D3 imperative, React container)
+      Legend.tsx          # Shape / color / edge type legend
+      TemporalFilter.tsx # Era filter buttons
+      NodeDetail.tsx     # Slide-in drill-down panel
+      SearchBar.tsx      # Fuzzy search with keyboard navigation
+    App.tsx              # Composition root
+```
+
+## Adding content
+
+All content lives in `data/`. No code changes needed to add nodes, edges, or papers.
+
+### Add a node
+
+Add an entry to `data/nodes.json`:
+
+```json
+{
+  "id": "ring_attention",
+  "label": "Ring Attention",
+  "shape": "hexagon",
+  "color": "parallelism",
+  "cluster": "parallelism",
+  "era": "2023+",
+  "description": "Distribute attention computation across GPUs in a ring topology for long sequences",
+  "keyInsight": "Each GPU only needs to hold 1/N of the KV cache...",
+  "paperIds": ["ring_attention_paper"]
+}
+```
+
+### Add an edge
+
+Add an entry to `data/edges.json`:
+
+```json
+{ "source": "context_par", "target": "ring_attention", "type": "enables" }
+```
+
+### Add a paper
+
+Add an entry to `data/papers.json`:
+
+```json
+{
+  "id": "ring_attention_paper",
+  "title": "Ring Attention with Blockwise Transformers for Near-Infinite Context",
+  "authors": "Liu et al.",
+  "year": 2023,
+  "arxiv": "2310.01889",
+  "oneLiner": "Overlaps communication with blockwise attention computation in a ring for linear memory scaling"
+}
+```
+
+### Valid values
+
+- **shape**: `hexagon` | `circle` | `square` | `pentagon`
+- **color**: `memory` | `parallelism` | `quantization` | `scheduling` | `kernel` | `system` | `emerging` | `foundational`
+- **cluster**: `memory` | `parallelism` | `quantization` | `kernel` | `inference` | `systems` | `foundational`
+- **era**: `pre2020` | `2020-2022` | `2023+`
+- **edge type**: `enables` | `conflicts` | `prerequisite` | `subsumes` | `composable`
+
+## Tech stack
+
+- **React 19** + **TypeScript** (strict mode) — component composition and type safety
+- **D3.js v7** — force simulation, SVG rendering, zoom/pan/drag
+- **Vite** — build tool with hot reload
+
+The D3/React boundary follows the standard pattern: React owns the `<svg>` container and state, D3 owns the SVG contents via imperative `useEffect` hooks. This avoids React re-renders on every simulation tick (~60fps).
+
+## License
+
+MIT
