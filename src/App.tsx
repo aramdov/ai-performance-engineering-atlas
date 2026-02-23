@@ -1,7 +1,10 @@
+import { useGraphData } from './hooks/useGraphData';
+
 function App() {
+  const { nodes, edges, papers } = useGraphData();
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <h1 style={{ color: '#fff', fontSize: '1.2rem' }}>perf-eng-graph</h1>
+    <div style={{ color: '#fff', padding: 20 }}>
+      <p>Loaded {nodes.length} nodes, {edges.length} edges, {papers.length} papers</p>
     </div>
   );
 }
