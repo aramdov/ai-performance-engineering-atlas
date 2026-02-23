@@ -1,0 +1,131 @@
+[
+  {
+    "id": "flash_attention_v1",
+    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+    "authors": "Dao et al.",
+    "year": 2022,
+    "venue": "NeurIPS 2022",
+    "arxiv": "2205.14135",
+    "oneLiner": "Proved IO-aware tiling makes exact attention O(N) in HBM accesses, 2-4x faster than standard attention"
+  },
+  {
+    "id": "flash_attention_v2",
+    "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+    "authors": "Dao",
+    "year": 2023,
+    "arxiv": "2307.08691",
+    "oneLiner": "2x speedup over FA1 via better GPU work partitioning and reduced non-matmul FLOPs"
+  },
+  {
+    "id": "vllm_paper",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "authors": "Kwon et al.",
+    "year": 2023,
+    "venue": "SOSP 2023",
+    "arxiv": "2309.06180",
+    "oneLiner": "Virtual memory paging for KV cache enables near-zero waste, 2-4x throughput improvement"
+  },
+  {
+    "id": "zero_paper",
+    "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+    "authors": "Rajbhandari et al.",
+    "year": 2020,
+    "venue": "SC 2020",
+    "arxiv": "1910.02054",
+    "oneLiner": "Three-stage optimizer/gradient/parameter partitioning enables training models 8x larger"
+  },
+  {
+    "id": "megatron_paper",
+    "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+    "authors": "Shoeybi et al.",
+    "year": 2020,
+    "arxiv": "1909.08053",
+    "oneLiner": "Efficient intra-layer tensor parallelism for transformer training with minimal communication"
+  },
+  {
+    "id": "orca_paper",
+    "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+    "authors": "Yu et al.",
+    "year": 2022,
+    "venue": "OSDI 2022",
+    "oneLiner": "Iteration-level scheduling (continuous batching) eliminates padding waste in LLM serving"
+  },
+  {
+    "id": "gptq_paper",
+    "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+    "authors": "Frantar et al.",
+    "year": 2023,
+    "venue": "ICLR 2023",
+    "arxiv": "2210.17323",
+    "oneLiner": "One-shot 3-4 bit quantization using approximate Hessian inverse, <1% accuracy loss"
+  },
+  {
+    "id": "awq_paper",
+    "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration",
+    "authors": "Lin et al.",
+    "year": 2024,
+    "venue": "MLSys 2024",
+    "arxiv": "2306.00978",
+    "oneLiner": "Protects 1% salient weight channels (by activation magnitude) for better low-bit quantization"
+  },
+  {
+    "id": "spec_decode_paper",
+    "title": "Fast Inference from Transformers via Speculative Decoding",
+    "authors": "Leviathan et al.",
+    "year": 2023,
+    "venue": "ICML 2023",
+    "arxiv": "2211.17192",
+    "oneLiner": "Draft model generates candidate tokens verified in parallel by target model, 2-3x speedup"
+  },
+  {
+    "id": "scaling_laws_paper",
+    "title": "Scaling Laws for Neural Language Models",
+    "authors": "Kaplan et al.",
+    "year": 2020,
+    "arxiv": "2001.08361",
+    "oneLiner": "Power-law relationships between compute, data, parameters and loss; larger models more sample-efficient"
+  },
+  {
+    "id": "chinchilla_paper",
+    "title": "Training Compute-Optimal Large Language Models",
+    "authors": "Hoffmann et al.",
+    "year": 2022,
+    "venue": "NeurIPS 2022",
+    "arxiv": "2203.15556",
+    "oneLiner": "Models should be trained on ~20x more tokens than parameters for compute-optimal scaling"
+  },
+  {
+    "id": "attention_paper",
+    "title": "Attention Is All You Need",
+    "authors": "Vaswani et al.",
+    "year": 2017,
+    "venue": "NeurIPS 2017",
+    "arxiv": "1706.03762",
+    "oneLiner": "Introduced the Transformer architecture: self-attention replaces recurrence entirely"
+  },
+  {
+    "id": "triton_paper",
+    "title": "Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations",
+    "authors": "Tillet et al.",
+    "year": 2019,
+    "venue": "MAPL 2019",
+    "oneLiner": "Python-like DSL for GPU kernels with tile-level abstractions, 10x easier than raw CUDA"
+  },
+  {
+    "id": "medusa_paper",
+    "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads",
+    "authors": "Cai et al.",
+    "year": 2024,
+    "arxiv": "2401.10774",
+    "oneLiner": "Extra decoding heads predict future tokens without separate draft model, 2.2-3.6x speedup"
+  },
+  {
+    "id": "moe_switch_paper",
+    "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+    "authors": "Fedus et al.",
+    "year": 2022,
+    "venue": "JMLR",
+    "arxiv": "2101.03961",
+    "oneLiner": "Simplifies MoE routing to top-1 expert selection, enables 7x parameter increase at same compute"
+  }
+]
