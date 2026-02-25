@@ -4,6 +4,10 @@ An interactive force-directed knowledge graph mapping the landscape of technique
 
 ![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![D3](https://img.shields.io/badge/D3.js-v7-orange)
 
+![Screenshot of the knowledge graph](docs/assets/default_screen.png)
+
+<p align="center"><img src="docs/assets/demo.gif" alt="Interactive demo" width="800"></p>
+
 ## Why this exists
 
 The performance engineering space for LLMs moves fast. Papers, techniques, and systems stack on top of each other in ways that aren't obvious — Flash Attention enables vLLM, speculative decoding conflicts with continuous batching, ZeRO stages form a subsumption chain. This graph puts all of it in one frame so you can see the relationships.
