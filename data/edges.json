@@ -82,5 +82,10 @@
   { "source": "kv_eviction", "target": "quant_acc_tradeoff", "type": "composable" },
   { "source": "spec_decode", "target": "cont_batch", "type": "conflicts" },
   { "source": "torch_compile", "target": "cuda_graphs", "type": "composable" },
-  { "source": "disagg_serving", "target": "cont_batch", "type": "composable" }
+  { "source": "disagg_serving", "target": "cont_batch", "type": "composable" },
+
+  { "source": "spec_decode", "target": "early_exit_spec", "type": "enables" },
+  { "source": "decode_bw_bound", "target": "early_exit_spec", "type": "enables" },
+  { "source": "early_exit_spec", "target": "medusa", "type": "composable" },
+  { "source": "kv_cache", "target": "early_exit_spec", "type": "prerequisite" }
 ]

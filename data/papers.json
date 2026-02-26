@@ -127,5 +127,14 @@
     "venue": "JMLR",
     "arxiv": "2101.03961",
     "oneLiner": "Simplifies MoE routing to top-1 expert selection, enables 7x parameter increase at same compute"
+  },
+  {
+    "id": "speed_paper",
+    "title": "SPEED: Speculative Pipelined Execution for Efficient Decoding",
+    "authors": "Hooper et al.",
+    "year": 2023,
+    "venue": "NeurIPS 2023 Workshop on ENLSP",
+    "arxiv": "2310.12072",
+    "oneLiner": "Early-layer speculation with pipelined verification amortizes memory ops across parallel tokens without a draft model"
   }
 ]
