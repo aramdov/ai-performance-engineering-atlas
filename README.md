@@ -14,9 +14,9 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 
 ## What's in the graph
 
-- **61 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
-- **78 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
-- **15 seminal papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
+- **62 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
+- **82 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
+- **16 papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
 - **Temporal layers**: pre-2020 / 2020–2022 / 2023+
 
 ### Node encoding
@@ -72,7 +72,7 @@ perf-eng-graph/
   data/
     nodes.json          # Graph nodes with metadata, key insights, paper links
     edges.json          # Directed relationships between nodes
-    papers.json         # Seminal paper references (title, authors, year, arXiv)
+    papers.json         # Paper references (title, authors, year, arXiv)
   src/
     types/graph.ts      # TypeScript domain model (GraphNode, GraphEdge, Paper, etc.)
     constants/colors.ts # Color scheme for nodes, edges, and clusters
