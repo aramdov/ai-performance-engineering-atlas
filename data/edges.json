@@ -87,5 +87,21 @@
   { "source": "spec_decode", "target": "early_exit_spec", "type": "enables" },
   { "source": "decode_bw_bound", "target": "early_exit_spec", "type": "enables" },
   { "source": "early_exit_spec", "target": "medusa", "type": "composable" },
-  { "source": "kv_cache", "target": "early_exit_spec", "type": "prerequisite" }
+  { "source": "kv_cache", "target": "early_exit_spec", "type": "prerequisite" },
+
+  { "source": "kv_cache", "target": "mla", "type": "enables" },
+  { "source": "gqa", "target": "mla", "type": "subsumes", "note": "MLA reaches less cache than GQA at better-than-MHA quality" },
+  { "source": "decode_bw_bound", "target": "mla", "type": "enables", "note": "smaller KV cache raises decode arithmetic intensity" },
+  { "source": "long_ctx", "target": "mla", "type": "enables" },
+
+  { "source": "spec_decode", "target": "eagle", "type": "enables" },
+  { "source": "medusa", "target": "eagle", "type": "subsumes", "note": "higher acceptance rate at same cost, lossless output distribution" },
+
+  { "source": "kv_cache", "target": "kv_quant", "type": "enables" },
+  { "source": "long_ctx", "target": "kv_quant", "type": "enables" },
+  { "source": "kv_eviction", "target": "kv_quant", "type": "composable", "note": "orthogonal cache-shrinking axes: drop entries vs shrink entries" },
+  { "source": "kv_quant", "target": "paged_attn", "type": "composable" },
+  { "source": "quant_acc_tradeoff", "target": "kv_quant", "type": "conflicts", "note": "2-bit cache accuracy is context- and task-sensitive" },
+
+  { "source": "fp8", "target": "flash_attn3", "type": "composable", "note": "FA3 exploits Hopper FP8 tensor cores" }
 ]

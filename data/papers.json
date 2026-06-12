@@ -136,5 +136,40 @@
     "venue": "NeurIPS 2023 Workshop on ENLSP",
     "arxiv": "2310.12072",
     "oneLiner": "Early-layer speculation with pipelined verification amortizes memory ops across parallel tokens without a draft model"
+  },
+  {
+    "id": "deepseek_v2_paper",
+    "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+    "authors": "DeepSeek-AI",
+    "year": 2024,
+    "arxiv": "2405.04434",
+    "oneLiner": "MLA jointly compresses KV into a latent vector: 93.3% KV cache reduction and 5.76x max generation throughput vs DeepSeek 67B"
+  },
+  {
+    "id": "flash_attention_v3",
+    "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+    "authors": "Shah et al.",
+    "year": 2024,
+    "venue": "NeurIPS 2024",
+    "arxiv": "2407.08608",
+    "oneLiner": "Warp specialization + TMA async + FP8 on Hopper: 1.5-2x over FA2, 740 TFLOPs/s (75% util) FP16 and ~1.2 PFLOPs/s FP8 on H100"
+  },
+  {
+    "id": "eagle_paper",
+    "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+    "authors": "Li et al.",
+    "year": 2024,
+    "venue": "ICML 2024",
+    "arxiv": "2401.15077",
+    "oneLiner": "Drafts at the feature level conditioned on the sampled token: 2.7-3.5x latency speedup on LLaMA2-Chat 70B with lossless output distribution"
+  },
+  {
+    "id": "kivi_paper",
+    "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+    "authors": "Liu et al.",
+    "year": 2024,
+    "venue": "ICML 2024",
+    "arxiv": "2402.02750",
+    "oneLiner": "Per-channel key / per-token value 2-bit KV quantization with no tuning: 2.6x less peak memory, 2.35-3.47x serving throughput"
   }
 ]

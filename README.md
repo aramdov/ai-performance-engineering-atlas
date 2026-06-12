@@ -14,9 +14,9 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 
 ## What's in the graph
 
-- **62 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
-- **82 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
-- **16 papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
+- **65 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
+- **94 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
+- **20 papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
 - **Temporal layers**: pre-2020 / 2020–2022 / 2023+
 
 ### Node encoding
