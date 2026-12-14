@@ -2,13 +2,15 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import * as d3 from 'd3';
 import type { GraphNode, GraphEdge, SimNode, NodeShape, Era, ClusterName, EdgeType } from '../types/graph';
 import { useForceSimulation } from '../hooks/useForceSimulation';
-import { NODE_COLORS, EDGE_COLORS, CLUSTER_COLORS } from '../constants/colors';
+import { NODE_COLORS, EDGE_COLORS, CLUSTER_COLORS, CLUSTER_LABELS } from '../constants/colors';
 
 interface GraphCanvasProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
   selectedNodeId: string | null;
   filterEra: Era | 'all';
+  filterCluster: ClusterName | 'all';
+  resetViewCounter: number;
   onNodeSelect: (nodeId: string | null) => void;
 }
 
@@ -17,7 +19,8 @@ const NODE_RADIUS = 14;
 const ERA_COLORS: Record<Era, string> = {
   'pre2020': '#555',
   '2020-2022': '#777',
-  '2023+': '#aaa',
+  '2023-2024': '#aaa',
+  '2025+': '#38bdf8',
 };
 
 function shapePath(shape: NodeShape, r: number): string | null {
@@ -54,12 +57,22 @@ function hullPoints(nodePositions: { x: number; y: number }[], padding: number):
   return d3.polygonHull(pts);
 }
 
-export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSelect }: GraphCanvasProps) {
+export function GraphCanvas({
+  nodes,
+  edges,
+  selectedNodeId,
+  filterEra,
+  filterCluster,
+  resetViewCounter,
+  onNodeSelect,
+}: GraphCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
-  // Store refs for D3 selections so effects can access them
+  // Store refs for D3 selections and zoom behavior so effects can access them
   const gRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
+  const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
 
   // Measure container
   useEffect(() => {
@@ -186,7 +199,16 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
         g.attr('transform', event.transform.toString());
       });
 
+    zoomRef.current = zoom;
     svg.call(zoom);
+
+    // Apply initial zoomed-out centered transform so all 9 clusters fit cleanly on load
+    const initialScale = 0.72;
+    const initialTransform = d3.zoomIdentity
+      .translate(dimensions.width / 2, dimensions.height / 2)
+      .scale(initialScale)
+      .translate(-dimensions.width / 2, -dimensions.height / 2);
+    svg.call(zoom.transform, initialTransform);
 
     // Click on background to deselect
     svg.on('click', (event: MouseEvent) => {
@@ -215,10 +237,10 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
       .attr('class', 'cluster-label')
       .attr('text-anchor', 'middle')
       .attr('fill', c => CLUSTER_COLORS[c])
-      .attr('fill-opacity', 0.35)
+      .attr('fill-opacity', 0.4)
       .attr('font-size', '13px')
       .attr('font-weight', 'bold')
-      .text(c => c.charAt(0).toUpperCase() + c.slice(1));
+      .text(c => CLUSTER_LABELS[c]);
 
     // --- Edges ---
     const nodeIndex = new Map(simNodesRef.current.map(n => [n.id, n]));
@@ -255,7 +277,17 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
       .on('click', (event: MouseEvent, d: SimNode) => {
         event.stopPropagation();
         onNodeSelectRef.current(d.id);
+      })
+      .on('mouseenter', (_event: MouseEvent, d: SimNode) => {
+        setHoveredNodeId(d.id);
+      })
+      .on('mouseleave', () => {
+        setHoveredNodeId(null);
       });
+
+    // Native hover tooltip
+    nodeGroups.append('title')
+      .text(d => `${d.label} — ${d.description}`);
 
     // Node shapes
     nodeGroups.each(function (d) {
@@ -305,19 +337,89 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, dimensions, simNodesRef]);
 
-  // Unified opacity effect: handles both selection highlighting AND era filtering
-  // without clobbering each other (C1 fix from code review)
+  // Fit bounding box when resetViewCounter increments
+  useEffect(() => {
+    if (resetViewCounter === 0) return;
+    if (!svgRef.current || !zoomRef.current || !dimensions.width || !dimensions.height) return;
+
+    const targetNodes = filterCluster === 'all'
+      ? simNodesRef.current
+      : simNodesRef.current.filter(n => n.cluster === filterCluster);
+
+    if (!targetNodes.length) return;
+
+    const minX = d3.min(targetNodes, n => n.x) ?? 0;
+    const maxX = d3.max(targetNodes, n => n.x) ?? dimensions.width;
+    const minY = d3.min(targetNodes, n => n.y) ?? 0;
+    const maxY = d3.max(targetNodes, n => n.y) ?? dimensions.height;
+
+    const pad = 90;
+    const boxW = Math.max(maxX - minX + pad * 2, 200);
+    const boxH = Math.max(maxY - minY + pad * 2, 200);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+
+    const scale = Math.min(
+      1.4,
+      Math.max(0.35, 0.88 * Math.min(dimensions.width / boxW, dimensions.height / boxH)),
+    );
+    const nextTransform = d3.zoomIdentity
+      .translate(dimensions.width / 2 - cx * scale, dimensions.height / 2 - cy * scale)
+      .scale(scale);
+
+    d3.select(svgRef.current)
+      .transition()
+      .duration(400)
+      .call(zoomRef.current.transform, nextTransform);
+  }, [resetViewCounter, filterCluster, dimensions.width, dimensions.height, simNodesRef]);
+
+  // Smoothly pan to selected node when it sits outside the inner 60% of the viewport
+  useEffect(() => {
+    if (!selectedNodeId || !svgRef.current || !zoomRef.current) return;
+    if (!dimensions.width || !dimensions.height) return;
+
+    const target = simNodesRef.current.find(n => n.id === selectedNodeId);
+    if (!target) return;
+
+    const current = d3.zoomTransform(svgRef.current);
+    const screenX = target.x * current.k + current.x;
+    const screenY = target.y * current.k + current.y;
+
+    const marginX = dimensions.width * 0.2;
+    const marginY = dimensions.height * 0.2;
+    const insideInner60 =
+      screenX >= marginX &&
+      screenX <= dimensions.width - marginX &&
+      screenY >= marginY &&
+      screenY <= dimensions.height - marginY;
+
+    if (insideInner60) return;
+
+    const nextScale = Math.max(current.k, 0.9);
+    const nextTransform = d3.zoomIdentity
+      .translate(dimensions.width / 2 - target.x * nextScale, dimensions.height / 2 - target.y * nextScale)
+      .scale(nextScale);
+
+    d3.select(svgRef.current)
+      .transition()
+      .duration(350)
+      .call(zoomRef.current.transform, nextTransform);
+  }, [selectedNodeId, dimensions.width, dimensions.height, simNodesRef]);
+
+  // Unified opacity effect: handles era filter, cluster filter, hover preview, and selection highlighting
   useEffect(() => {
     const g = gRef.current;
     if (!g) return;
 
-    // Build connected set for selection
+    const activeFocusId = selectedNodeId ?? hoveredNodeId;
+    const isHoverOnly = selectedNodeId == null && hoveredNodeId != null;
+
     const connectedIds = new Set<string>();
-    if (selectedNodeId != null) {
-      connectedIds.add(selectedNodeId);
+    if (activeFocusId != null) {
+      connectedIds.add(activeFocusId);
       for (const e of edges) {
-        if (e.source === selectedNodeId) connectedIds.add(e.target);
-        if (e.target === selectedNodeId) connectedIds.add(e.source);
+        if (e.source === activeFocusId) connectedIds.add(e.target);
+        if (e.target === activeFocusId) connectedIds.add(e.source);
       }
     }
 
@@ -325,7 +427,10 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
       .attr('opacity', d => {
         let opacity = 1;
         if (filterEra !== 'all' && d.era !== filterEra) opacity = 0.06;
-        if (selectedNodeId != null && !connectedIds.has(d.id)) opacity = Math.min(opacity, 0.15);
+        if (filterCluster !== 'all' && d.cluster !== filterCluster) opacity = Math.min(opacity, 0.07);
+        if (activeFocusId != null && !connectedIds.has(d.id)) {
+          opacity = Math.min(opacity, isHoverOnly ? 0.25 : 0.15);
+        }
         return opacity;
       });
 
@@ -335,13 +440,27 @@ export function GraphCanvas({ nodes, edges, selectedNodeId, filterEra, onNodeSel
         if (filterEra !== 'all' && !(d.source.era === filterEra && d.target.era === filterEra)) {
           opacity = 0.03;
         }
-        if (selectedNodeId != null) {
-          const isConnected = d.source.id === selectedNodeId || d.target.id === selectedNodeId;
-          if (!isConnected) opacity = Math.min(opacity, 0.05);
+        if (filterCluster !== 'all' && !(d.source.cluster === filterCluster && d.target.cluster === filterCluster)) {
+          opacity = Math.min(opacity, 0.03);
+        }
+        if (activeFocusId != null) {
+          const isConnected = d.source.id === activeFocusId || d.target.id === activeFocusId;
+          if (isConnected) {
+            opacity = isHoverOnly ? 0.85 : Math.max(opacity, 0.75);
+          } else {
+            opacity = Math.min(opacity, 0.05);
+          }
         }
         return opacity;
       });
-  }, [selectedNodeId, filterEra, edges]);
+
+    g.selectAll<SVGPathElement, ClusterName>('.cluster-hull')
+      .attr('fill-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.04 : 0.01))
+      .attr('stroke-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.12 : 0.03));
+
+    g.selectAll<SVGTextElement, ClusterName>('.cluster-label')
+      .attr('fill-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.4 : 0.08));
+  }, [selectedNodeId, hoveredNodeId, filterEra, filterCluster, edges]);
 
   return <svg ref={svgRef} style={{ width: '100%', height: '100%' }} />;
 }

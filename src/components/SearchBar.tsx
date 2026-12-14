@@ -1,49 +1,73 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import type { GraphNode } from '../types/graph';
-import { NODE_COLORS } from '../constants/colors';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import type { GraphNode, Paper } from '../types/graph';
+import { NODE_COLORS, CLUSTER_LABELS } from '../constants/colors';
 
 interface SearchBarProps {
   nodes: GraphNode[];
+  paperIndex: Map<string, Paper>;
   onSelect: (nodeId: string) => void;
 }
 
 interface SearchResult {
   node: GraphNode;
-  matchType: 'label' | 'description';
+  matchType: 'label' | 'description' | 'insight' | 'paper';
 }
 
-function searchNodes(nodes: GraphNode[], query: string): SearchResult[] {
+function searchNodes(
+  nodes: GraphNode[],
+  paperIndex: Map<string, Paper>,
+  query: string,
+): SearchResult[] {
   if (!query.trim()) return [];
 
   const lowerQuery = query.toLowerCase();
   const labelMatches: SearchResult[] = [];
   const descriptionMatches: SearchResult[] = [];
+  const insightMatches: SearchResult[] = [];
+  const paperMatches: SearchResult[] = [];
 
   for (const node of nodes) {
     if (node.label.toLowerCase().includes(lowerQuery)) {
       labelMatches.push({ node, matchType: 'label' });
     } else if (node.description.toLowerCase().includes(lowerQuery)) {
       descriptionMatches.push({ node, matchType: 'description' });
+    } else if (node.keyInsight?.toLowerCase().includes(lowerQuery)) {
+      insightMatches.push({ node, matchType: 'insight' });
+    } else if (node.paperIds?.length) {
+      const matchedPaper = node.paperIds.some((pid) => {
+        const paper = paperIndex.get(pid);
+        if (!paper) return false;
+        return (
+          paper.title.toLowerCase().includes(lowerQuery) ||
+          paper.authors.toLowerCase().includes(lowerQuery)
+        );
+      });
+      if (matchedPaper) {
+        paperMatches.push({ node, matchType: 'paper' });
+      }
     }
   }
 
-  return [...labelMatches, ...descriptionMatches].slice(0, 8);
+  return [
+    ...labelMatches,
+    ...descriptionMatches,
+    ...insightMatches,
+    ...paperMatches,
+  ].slice(0, 12);
 }
 
-export function SearchBar({ nodes, onSelect }: SearchBarProps) {
+export function SearchBar({ nodes, paperIndex, onSelect }: SearchBarProps) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [isFocused, setIsFocused] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Update results on query change
-  useEffect(() => {
-    setResults(searchNodes(nodes, query));
-    setHighlightIndex(-1);
-  }, [query, nodes]);
+  const results = useMemo(
+    () => searchNodes(nodes, paperIndex, query),
+    [nodes, paperIndex, query],
+  );
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -66,6 +90,7 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
       ) {
         setIsFocused(false);
         setQuery('');
+        setHighlightIndex(-1);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -76,6 +101,7 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
     (nodeId: string) => {
       onSelect(nodeId);
       setQuery('');
+      setHighlightIndex(-1);
       setIsFocused(false);
       inputRef.current?.blur();
     },
@@ -85,6 +111,7 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Escape') {
       setQuery('');
+      setHighlightIndex(-1);
       setIsFocused(false);
       inputRef.current?.blur();
       return;
@@ -151,12 +178,15 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setHighlightIndex(-1);
+          }}
           onFocus={() => setIsFocused(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search nodes... (\u2318K)"
+          placeholder="Search nodes & papers... (⌘K)"
           style={{
-            width: 280,
+            width: 300,
             background: 'rgba(12, 12, 20, 0.92)',
             border: `1px solid ${isFocused ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.12)'}`,
             borderRadius: showDropdown ? '8px 8px 0 0' : 8,
@@ -179,9 +209,9 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
             border: '1px solid rgba(255,255,255,0.08)',
             borderTop: 'none',
             borderRadius: '0 0 8px 8px',
-            maxHeight: 240,
+            maxHeight: 280,
             overflowY: 'auto',
-            width: 280,
+            width: 300,
             boxSizing: 'border-box',
           }}
         >
@@ -202,6 +232,7 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
                     : 'transparent',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'space-between',
                 gap: 8,
               }}
             >
@@ -209,7 +240,9 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
                 style={{
                   fontSize: 12,
                   color: NODE_COLORS[result.node.color],
-                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
                 {result.node.label}
@@ -219,11 +252,10 @@ export function SearchBar({ nodes, onSelect }: SearchBarProps) {
                   fontSize: 10,
                   color: '#666',
                   whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  flexShrink: 0,
                 }}
               >
-                {result.node.cluster}
+                {CLUSTER_LABELS[result.node.cluster]}
               </span>
             </div>
           ))}

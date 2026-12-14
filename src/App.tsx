@@ -5,12 +5,14 @@ import { Legend } from './components/Legend';
 import { TemporalFilter } from './components/TemporalFilter';
 import { NodeDetail } from './components/NodeDetail';
 import { SearchBar } from './components/SearchBar';
-import type { Era } from './types/graph';
+import type { Era, ClusterName } from './types/graph';
 
 function App() {
-  const { nodes, edges, paperIndex } = useGraphData();
+  const { nodes, edges, papers, paperIndex } = useGraphData();
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [filterEra, setFilterEra] = useState<Era | 'all'>('all');
+  const [filterCluster, setFilterCluster] = useState<ClusterName | 'all'>('all');
+  const [resetViewCounter, setResetViewCounter] = useState(0);
 
   const selectedNode = useMemo(
     () => nodes.find(n => n.id === selectedNodeId) ?? null,
@@ -40,17 +42,26 @@ function App() {
         edges={edges}
         selectedNodeId={selectedNodeId}
         filterEra={filterEra}
+        filterCluster={filterCluster}
+        resetViewCounter={resetViewCounter}
         onNodeSelect={setSelectedNodeId}
       />
       <Legend />
-      <TemporalFilter activeEra={filterEra} onEraChange={setFilterEra} />
-      <SearchBar nodes={nodes} onSelect={setSelectedNodeId} />
+      <TemporalFilter
+        activeEra={filterEra}
+        onEraChange={setFilterEra}
+        activeCluster={filterCluster}
+        onClusterChange={setFilterCluster}
+        onResetView={() => setResetViewCounter(c => c + 1)}
+      />
+      <SearchBar nodes={nodes} paperIndex={paperIndex} onSelect={setSelectedNodeId} />
       <NodeDetail
         node={selectedNode}
         edges={edges}
         nodes={nodes}
         paperIndex={paperIndex}
         onClose={() => setSelectedNodeId(null)}
+        onSelectNode={setSelectedNodeId}
       />
       <div style={{
         position: 'absolute',
@@ -60,7 +71,7 @@ function App() {
         color: '#444',
         zIndex: 10,
       }}>
-        Built with React + D3 · Data: {nodes.length} nodes · {edges.length} edges
+        Built with React + D3 · Data: {nodes.length} nodes · {edges.length} edges · {papers.length} papers
       </div>
     </div>
   );

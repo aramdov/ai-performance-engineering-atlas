@@ -8,9 +8,11 @@ export type ColorCategory =
   | 'kernel'
   | 'system'
   | 'emerging'
-  | 'foundational';
+  | 'foundational'
+  | 'data_io'
+  | 'infra';
 
-export type Era = 'pre2020' | '2020-2022' | '2023+';
+export type Era = 'pre2020' | '2020-2022' | '2023-2024' | '2025+';
 
 export type EdgeType =
   | 'enables'
@@ -26,7 +28,9 @@ export type ClusterName =
   | 'kernel'
   | 'inference'
   | 'systems'
-  | 'foundational';
+  | 'foundational'
+  | 'data_io'
+  | 'infra';
 
 export interface GraphNode {
   id: string;
@@ -55,6 +59,7 @@ export interface Paper {
   venue?: string;
   doi?: string;
   arxiv?: string;
+  url?: string;
   oneLiner: string;
 }
 

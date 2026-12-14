@@ -12,8 +12,8 @@ Interactive knowledge graph of HPC & LLM performance engineering techniques (Rea
 - `/add-to-graph` — add a paper or concept to the graph (conservative: proposes changes, waits for approval before writing)
 
 ## Scripts
-- `npx tsx scripts/validate-graph.ts` — validate graph integrity (orphaned edges, duplicate IDs, broken paperIds, invalid field values)
-- `npx tsx scripts/update-readme-stats.ts` — sync README node/edge/paper counts from data files
+- `node scripts/validate-graph.ts` — validate graph integrity (orphaned edges, duplicate IDs, broken paperIds, invalid field values)
+- `node scripts/update-readme-stats.ts` — sync README node/edge/paper/cluster counts from data files
 
 ## Conventions
 - Node IDs: `snake_case` (e.g., `flash_attn`, `kv_cache`)

@@ -9,6 +9,8 @@ export const NODE_COLORS: Record<ColorCategory, string> = {
   system: '#06b6d4',
   emerging: '#ef4444',
   foundational: '#e2e8f0',
+  data_io: '#ec4899',
+  infra: '#14b8a6',
 };
 
 export const EDGE_COLORS: Record<EdgeType, string> = {
@@ -27,4 +29,18 @@ export const CLUSTER_COLORS: Record<ClusterName, string> = {
   inference: '#eab308',
   systems: '#06b6d4',
   foundational: '#e2e8f0',
+  data_io: '#ec4899',
+  infra: '#14b8a6',
+};
+
+export const CLUSTER_LABELS: Record<ClusterName, string> = {
+  memory: 'Memory & Attention',
+  parallelism: 'Parallelism & Comms',
+  quantization: 'Quantization',
+  kernel: 'Kernels & Compilers',
+  inference: 'Inference & Serving',
+  systems: 'Frameworks & Engines',
+  foundational: 'Foundational',
+  data_io: 'Data & Host I/O',
+  infra: 'Profiling & Infra',
 };

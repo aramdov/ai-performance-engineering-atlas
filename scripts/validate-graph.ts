@@ -37,13 +37,14 @@ interface Paper {
   venue?: string;
   doi?: string;
   arxiv?: string;
+  url?: string;
   oneLiner: string;
 }
 
 const VALID_SHAPES = new Set(['hexagon', 'circle', 'square', 'pentagon']);
-const VALID_COLORS = new Set(['memory', 'parallelism', 'quantization', 'scheduling', 'kernel', 'system', 'emerging', 'foundational']);
-const VALID_CLUSTERS = new Set(['memory', 'parallelism', 'quantization', 'kernel', 'inference', 'systems', 'foundational']);
-const VALID_ERAS = new Set(['pre2020', '2020-2022', '2023+']);
+const VALID_COLORS = new Set(['memory', 'parallelism', 'quantization', 'scheduling', 'kernel', 'system', 'emerging', 'foundational', 'data_io', 'infra']);
+const VALID_CLUSTERS = new Set(['memory', 'parallelism', 'quantization', 'kernel', 'inference', 'systems', 'foundational', 'data_io', 'infra']);
+const VALID_ERAS = new Set(['pre2020', '2020-2022', '2023-2024', '2025+']);
 const VALID_EDGE_TYPES = new Set(['enables', 'conflicts', 'prerequisite', 'subsumes', 'composable']);
 
 function loadJSON<T>(filename: string): T {
@@ -86,6 +87,13 @@ for (const node of nodes) {
   if (!VALID_COLORS.has(node.color)) error(`Node "${node.id}" invalid color: "${node.color}"`);
   if (!VALID_CLUSTERS.has(node.cluster)) error(`Node "${node.id}" invalid cluster: "${node.cluster}"`);
   if (!VALID_ERAS.has(node.era)) error(`Node "${node.id}" invalid era: "${node.era}"`);
+
+  if (node.description && node.description.length > 105) {
+    warn(`Node "${node.id}" description exceeds 105 chars (${node.description.length})`);
+  }
+  if (node.description && node.description.endsWith('.')) {
+    warn(`Node "${node.id}" description has trailing period`);
+  }
 
   if (node.paperIds) {
     for (const pid of node.paperIds) {

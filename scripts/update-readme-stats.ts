@@ -17,10 +17,16 @@ const papers = JSON.parse(readFileSync(join(DATA_DIR, 'papers.json'), 'utf-8'));
 
 const readme = readFileSync(join(ROOT, 'README.md'), 'utf-8');
 
+const clusterCount = new Set(nodes.map((n: { cluster: string }) => n.cluster)).size;
+
 const updated = readme
   .replace(
     /\*\*\d+ nodes\*\*/,
     `**${nodes.length} nodes**`
+  )
+  .replace(
+    /across \d+ clusters/,
+    `across ${clusterCount} clusters`
   )
   .replace(
     /\*\*\d+ directed edges\*\*/,

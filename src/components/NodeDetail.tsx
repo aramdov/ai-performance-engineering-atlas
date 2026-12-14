@@ -1,6 +1,6 @@
 import React from 'react';
 import type { GraphNode, GraphEdge, Paper, EdgeType } from '../types/graph';
-import { NODE_COLORS, EDGE_COLORS } from '../constants/colors';
+import { NODE_COLORS, EDGE_COLORS, CLUSTER_LABELS } from '../constants/colors';
 
 interface NodeDetailProps {
   node: GraphNode | null;
@@ -8,6 +8,7 @@ interface NodeDetailProps {
   nodes: GraphNode[];
   paperIndex: Map<string, Paper>;
   onClose: () => void;
+  onSelectNode: (nodeId: string) => void;
 }
 
 /* ---------- Styles ---------- */
@@ -17,10 +18,11 @@ const panelStyle = (open: boolean): React.CSSProperties => ({
   top: 0,
   right: 0,
   height: '100vh',
-  width: 380,
+  width: 390,
   background: 'rgba(12, 12, 20, 0.95)',
   borderLeft: '1px solid rgba(255,255,255,0.08)',
   backdropFilter: 'blur(12px)',
+  WebkitBackdropFilter: 'blur(12px)',
   zIndex: 20,
   overflowY: 'auto',
   padding: 24,
@@ -110,11 +112,12 @@ const paperOneLinerStyle: React.CSSProperties = {
   margin: '2px 0 0 0',
 };
 
-const arxivLinkStyle: React.CSSProperties = {
+const refLinkStyle: React.CSSProperties = {
   fontSize: 10,
   color: '#60a5fa',
   textDecoration: 'none',
   marginTop: 2,
+  marginRight: 10,
   display: 'inline-block',
 };
 
@@ -130,13 +133,32 @@ const edgeTypeBadgeStyle = (color: string): React.CSSProperties => ({
   padding: '1px 8px',
   fontSize: 10,
   fontWeight: 600,
-  marginBottom: 4,
+  marginBottom: 6,
 });
 
-const connectionItemStyle: React.CSSProperties = {
+const connectionBtnStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 7,
+  width: '100%',
+  textAlign: 'left',
+  background: 'rgba(255,255,255,0.03)',
+  border: '1px solid rgba(255,255,255,0.06)',
+  borderRadius: 5,
   fontSize: 12,
-  color: '#ccc',
-  padding: '2px 0',
+  color: '#ddd',
+  padding: '4px 8px',
+  marginBottom: 3,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+};
+
+const connectionNoteStyle: React.CSSProperties = {
+  fontSize: 10,
+  color: '#888',
+  fontStyle: 'italic',
+  margin: '0 0 5px 18px',
+  lineHeight: 1.35,
 };
 
 /* ---------- Scrollbar CSS (injected once) ---------- */
@@ -158,10 +180,15 @@ function ensureScrollbarStyle() {
 
 /* ---------- Helpers ---------- */
 
+interface ConnectionEntry {
+  node: GraphNode;
+  note?: string;
+}
+
 interface ConnectionGroup {
   type: EdgeType;
-  outgoing: GraphNode[]; // current node -> other
-  incoming: GraphNode[]; // other -> current node
+  outgoing: ConnectionEntry[]; // current node -> other
+  incoming: ConnectionEntry[]; // other -> current node
 }
 
 function buildConnections(
@@ -169,7 +196,7 @@ function buildConnections(
   edges: GraphEdge[],
   nodeMap: Map<string, GraphNode>,
 ): ConnectionGroup[] {
-  const groups = new Map<EdgeType, { outgoing: GraphNode[]; incoming: GraphNode[] }>();
+  const groups = new Map<EdgeType, { outgoing: ConnectionEntry[]; incoming: ConnectionEntry[] }>();
 
   for (const edge of edges) {
     if (edge.source !== nodeId && edge.target !== nodeId) continue;
@@ -181,10 +208,10 @@ function buildConnections(
 
     if (edge.source === nodeId) {
       const target = nodeMap.get(edge.target);
-      if (target) group.outgoing.push(target);
+      if (target) group.outgoing.push({ node: target, note: edge.note });
     } else {
       const source = nodeMap.get(edge.source);
-      if (source) group.incoming.push(source);
+      if (source) group.incoming.push({ node: source, note: edge.note });
     }
   }
 
@@ -197,7 +224,7 @@ function buildConnections(
 
 /* ---------- Component ---------- */
 
-export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDetailProps) {
+export function NodeDetail({ node, edges, nodes, paperIndex, onClose, onSelectNode }: NodeDetailProps) {
   React.useEffect(() => {
     ensureScrollbarStyle();
   }, []);
@@ -228,6 +255,7 @@ export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDeta
         <>
           {/* Close button */}
           <button
+            type="button"
             style={closeBtnStyle}
             onClick={onClose}
             aria-label="Close detail panel"
@@ -243,7 +271,7 @@ export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDeta
             <div>
               <span style={badgeStyle}>{node.shape}</span>
               <span style={badgeStyle}>{node.era}</span>
-              <span style={badgeStyle}>{node.cluster}</span>
+              <span style={badgeStyle}>{CLUSTER_LABELS[node.cluster]}</span>
             </div>
           </div>
 
@@ -272,16 +300,38 @@ export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDeta
                     {paper.venue ? ` \u2022 ${paper.venue}` : ''}
                   </p>
                   <p style={paperOneLinerStyle}>{paper.oneLiner}</p>
-                  {paper.arxiv && (
-                    <a
-                      href={`https://arxiv.org/abs/${paper.arxiv}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={arxivLinkStyle}
-                    >
-                      arXiv →
-                    </a>
-                  )}
+                  <div>
+                    {paper.arxiv && (
+                      <a
+                        href={`https://arxiv.org/abs/${paper.arxiv}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={refLinkStyle}
+                      >
+                        arXiv →
+                      </a>
+                    )}
+                    {paper.doi && (
+                      <a
+                        href={`https://doi.org/${paper.doi}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={refLinkStyle}
+                      >
+                        DOI →
+                      </a>
+                    )}
+                    {paper.url && (
+                      <a
+                        href={paper.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={refLinkStyle}
+                      >
+                        Source →
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -292,18 +342,52 @@ export function NodeDetail({ node, edges, nodes, paperIndex, onClose }: NodeDeta
             <div style={{ marginTop: 16 }}>
               <div style={sectionHeaderStyle}>Connections</div>
               {connections.map((group) => (
-                <div key={group.type} style={{ marginBottom: 10 }}>
+                <div key={group.type} style={{ marginBottom: 12 }}>
                   <div style={edgeTypeBadgeStyle(EDGE_COLORS[group.type])}>
                     {group.type}
                   </div>
-                  {group.outgoing.map((n) => (
-                    <div key={`out-${n.id}`} style={connectionItemStyle}>
-                      → {n.label}
+                  {group.outgoing.map((item) => (
+                    <div key={`out-${item.node.id}`}>
+                      <button
+                        type="button"
+                        style={connectionBtnStyle}
+                        onClick={() => onSelectNode(item.node.id)}
+                      >
+                        <span style={{ color: '#888' }}>→</span>
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            backgroundColor: NODE_COLORS[item.node.color],
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{item.node.label}</span>
+                      </button>
+                      {item.note && <div style={connectionNoteStyle}>{item.note}</div>}
                     </div>
                   ))}
-                  {group.incoming.map((n) => (
-                    <div key={`in-${n.id}`} style={connectionItemStyle}>
-                      ← {n.label}
+                  {group.incoming.map((item) => (
+                    <div key={`in-${item.node.id}`}>
+                      <button
+                        type="button"
+                        style={connectionBtnStyle}
+                        onClick={() => onSelectNode(item.node.id)}
+                      >
+                        <span style={{ color: '#888' }}>←</span>
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            backgroundColor: NODE_COLORS[item.node.color],
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{item.node.label}</span>
+                      </button>
+                      {item.note && <div style={connectionNoteStyle}>{item.note}</div>}
                     </div>
                   ))}
                 </div>

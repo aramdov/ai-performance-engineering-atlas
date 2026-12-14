@@ -85,8 +85,8 @@ Format clearly using this structure:
 1. Read each JSON file fresh (may have changed since step 2)
 2. Append new entries — do NOT reorder or reformat existing entries
 3. Write back with consistent formatting matching existing style
-4. Run validator: `npx tsx scripts/validate-graph.ts` from project root
-5. Update README stats: `npx tsx scripts/update-readme-stats.ts` from project root
+4. Run validator: `node scripts/validate-graph.ts` from project root
+5. Update README stats: `node scripts/update-readme-stats.ts` from project root
 
 ### 6. Report
 

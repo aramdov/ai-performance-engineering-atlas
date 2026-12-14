@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NODE_COLORS, EDGE_COLORS } from '../constants/colors';
 import type { ColorCategory, EdgeType } from '../types/graph';
 
@@ -9,20 +9,45 @@ const containerStyle: React.CSSProperties = {
   background: 'rgba(12, 12, 20, 0.92)',
   border: '1px solid rgba(255,255,255,0.08)',
   borderRadius: 10,
-  padding: '14px 16px',
+  padding: '12px 14px',
   fontSize: 11,
-  lineHeight: 1.6,
+  lineHeight: 1.55,
   backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
   maxWidth: 220,
   zIndex: 10,
   color: '#ccc',
+};
+
+const headerRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 12,
 };
 
 const titleStyle: React.CSSProperties = {
   fontSize: 13,
   fontWeight: 600,
   color: '#fff',
-  margin: '0 0 10px 0',
+  margin: 0,
+};
+
+const toggleBtnStyle: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.06)',
+  border: '1px solid rgba(255,255,255,0.12)',
+  color: '#bbb',
+  borderRadius: 4,
+  width: 20,
+  height: 20,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  fontSize: 12,
+  lineHeight: 1,
+  padding: 0,
+  fontFamily: 'inherit',
 };
 
 const sectionHeaderStyle: React.CSSProperties = {
@@ -107,6 +132,8 @@ const colorEntries: { key: ColorCategory; label: string }[] = [
   { key: 'scheduling', label: 'Scheduling' },
   { key: 'kernel', label: 'Kernel' },
   { key: 'system', label: 'System' },
+  { key: 'data_io', label: 'Data & Host I/O' },
+  { key: 'infra', label: 'Profiling & Infra' },
   { key: 'emerging', label: 'Emerging' },
   { key: 'foundational', label: 'Foundational' },
 ];
@@ -122,53 +149,72 @@ const edgeEntries: { key: EdgeType; label: string }[] = [
 /* ---------- Component ---------- */
 
 export function Legend() {
+  const [isOpen, setIsOpen] = useState(
+    () => typeof window === 'undefined' || window.innerHeight >= 760,
+  );
+
   return (
     <div style={containerStyle}>
-      <h3 style={titleStyle}>Legend</h3>
+      <div style={headerRowStyle}>
+        <h3 style={titleStyle}>Legend</h3>
+        <button
+          type="button"
+          style={toggleBtnStyle}
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Collapse legend' : 'Expand legend'}
+        >
+          {isOpen ? '−' : '+'}
+        </button>
+      </div>
 
-      {/* Node Shape */}
-      <div style={sectionHeaderStyle}>Node Shape</div>
-      {shapeEntries.map((entry) => (
-        <div key={entry.label} style={rowStyle}>
-          {entry.icon}
-          <span>{entry.label}</span>
-        </div>
-      ))}
+      {isOpen && (
+        <>
+          {/* Node Shape */}
+          <div style={sectionHeaderStyle}>Node Shape</div>
+          {shapeEntries.map((entry) => (
+            <div key={entry.label} style={rowStyle}>
+              {entry.icon}
+              <span>{entry.label}</span>
+            </div>
+          ))}
 
-      {/* Node Color */}
-      <div style={sectionHeaderStyle}>Node Color</div>
-      {colorEntries.map((entry) => (
-        <div key={entry.key} style={rowStyle}>
-          <span
-            style={{
-              display: 'inline-block',
-              width: 12,
-              height: 12,
-              borderRadius: 2,
-              backgroundColor: NODE_COLORS[entry.key],
-              flexShrink: 0,
-            }}
-          />
-          <span>{entry.label}</span>
-        </div>
-      ))}
+          {/* Node Color */}
+          <div style={sectionHeaderStyle}>Node Color</div>
+          {colorEntries.map((entry) => (
+            <div key={entry.key} style={rowStyle}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 11,
+                  height: 11,
+                  borderRadius: 2,
+                  backgroundColor: NODE_COLORS[entry.key],
+                  flexShrink: 0,
+                }}
+              />
+              <span>{entry.label}</span>
+            </div>
+          ))}
 
-      {/* Edge Type */}
-      <div style={sectionHeaderStyle}>Edge Type</div>
-      {edgeEntries.map((entry) => (
-        <div key={entry.key} style={rowStyle}>
-          <span
-            style={{
-              display: 'inline-block',
-              width: 20,
-              height: 2,
-              backgroundColor: EDGE_COLORS[entry.key],
-              flexShrink: 0,
-            }}
-          />
-          <span>{entry.label}</span>
-        </div>
-      ))}
+          {/* Edge Type */}
+          <div style={sectionHeaderStyle}>Edge Type</div>
+          {edgeEntries.map((entry) => (
+            <div key={entry.key} style={rowStyle}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 20,
+                  height: 2,
+                  backgroundColor: EDGE_COLORS[entry.key],
+                  flexShrink: 0,
+                }}
+              />
+              <span>{entry.label}</span>
+            </div>
+          ))}
+        </>
+      )}
     </div>
   );
 }

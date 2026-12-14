@@ -17,26 +17,31 @@
 | `scheduling` | Batching/scheduling | #eab308 (yellow) |
 | `kernel` | GPU kernels/compute | #10b981 (green) |
 | `system` | Frameworks/systems | #06b6d4 (cyan) |
+| `data_io` | Data loading & host-device I/O | #ec4899 (pink) |
+| `infra` | Profiling & cluster infrastructure | #14b8a6 (teal) |
 | `emerging` | New/contested | #ef4444 (red) |
 | `foundational` | Core concepts | #e2e8f0 (white) |
 
 ## Cluster names
 | Value | Spatial group |
 |-------|---------------|
-| `memory` | Memory techniques |
-| `parallelism` | Parallel strategies |
-| `quantization` | Quantization methods |
-| `kernel` | Kernel/compute |
-| `inference` | Serving/inference |
-| `systems` | Frameworks |
-| `foundational` | Core concepts |
+| `memory` | Memory & Attention |
+| `parallelism` | Parallelism & Comms |
+| `quantization` | Quantization |
+| `kernel` | Kernels & Compilers |
+| `inference` | Inference & Serving |
+| `systems` | Frameworks & Engines |
+| `foundational` | Foundational |
+| `data_io` | Data & Host I/O |
+| `infra` | Profiling & Infra |
 
 ## Eras
 | Value | Period |
 |-------|--------|
 | `pre2020` | Before 2020 |
 | `2020-2022` | 2020 through 2022 |
-| `2023+` | 2023 and beyond |
+| `2023-2024` | 2023 through 2024 |
+| `2025+` | 2025 and beyond |
 
 ## Edge types
 | Type | Semantics | Direction |
@@ -60,4 +65,4 @@
 ## Optional fields
 **Node**: keyInsight, paperIds
 **Edge**: note
-**Paper**: venue, doi, arxiv
+**Paper**: venue, doi, arxiv, url

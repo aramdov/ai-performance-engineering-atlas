@@ -14,10 +14,10 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 
 ## What's in the graph
 
-- **65 nodes** across 7 clusters: Memory, Parallelism, Quantization, Kernels, Inference, Systems, Foundational
-- **94 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
-- **20 papers** linked to relevant nodes (Flash Attention, ZeRO, PagedAttention, GPTQ, etc.)
-- **Temporal layers**: pre-2020 / 2020–2022 / 2023+
+- **120 nodes** across 9 clusters: Memory & Attention, Parallelism & Comms, Quantization, Kernels & Compilers, Inference & Serving, Frameworks & Engines, Foundational, Data & Host I/O, Profiling & Infra
+- **250 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
+- **72 papers** linked to relevant nodes (FlashAttention 1–4, ZeRO, PagedAttention, DeepSeek-V3/MLA, NSA, MoBA, Eagle 1–3, KernelBench, NCCL internals, etc.)
+- **Temporal layers**: pre-2020 / 2020–2022 / 2023–2024 / 2025+
 
 ### Node encoding
 
@@ -36,6 +36,8 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 | Yellow | Scheduling / batching |
 | Green | Kernels / compute |
 | Cyan | Systems / frameworks |
+| Pink | Data & Host I/O |
+| Teal | Profiling & Infra |
 | Red | Emerging / contested |
 | White | Foundational |
 
@@ -58,11 +60,12 @@ npm run preview  # preview the production build locally
 
 ## How to use
 
-- **Click a node** to see its description, key insight, paper references, and connections
+- **Click a node** to see its description, key insight, paper references, and clickable connections with edge rationales
+- **Hover a node** for quick neighbor highlighting and a tooltip summary
 - **Drag nodes** to rearrange the force layout
-- **Zoom/pan** with scroll wheel and click-drag on background
-- **`Cmd+K`** to open search — fuzzy matches on node labels and descriptions
-- **Temporal filter** (top-right) dims nodes outside the selected era
+- **Zoom/pan** with scroll wheel and click-drag on background (or use **Reset / Fit View**)
+- **`Cmd+K`** to open search — matches node labels, descriptions, insights, and paper titles/authors
+- **Temporal & Cluster filters** (top-right) dim nodes outside the selected era or cluster
 - **Click background** to deselect and restore the full graph
 
 ## Project structure
@@ -103,7 +106,7 @@ Add an entry to `data/nodes.json`:
   "shape": "hexagon",
   "color": "parallelism",
   "cluster": "parallelism",
-  "era": "2023+",
+  "era": "2023-2024",
   "description": "Distribute attention computation across GPUs in a ring topology for long sequences",
   "keyInsight": "Each GPU only needs to hold 1/N of the KV cache...",
   "paperIds": ["ring_attention_paper"]
@@ -136,9 +139,9 @@ Add an entry to `data/papers.json`:
 ### Valid values
 
 - **shape**: `hexagon` | `circle` | `square` | `pentagon`
-- **color**: `memory` | `parallelism` | `quantization` | `scheduling` | `kernel` | `system` | `emerging` | `foundational`
-- **cluster**: `memory` | `parallelism` | `quantization` | `kernel` | `inference` | `systems` | `foundational`
-- **era**: `pre2020` | `2020-2022` | `2023+`
+- **color**: `memory` | `parallelism` | `quantization` | `scheduling` | `kernel` | `system` | `data_io` | `infra` | `emerging` | `foundational`
+- **cluster**: `memory` | `parallelism` | `quantization` | `kernel` | `inference` | `systems` | `foundational` | `data_io` | `infra`
+- **era**: `pre2020` | `2020-2022` | `2023-2024` | `2025+`
 - **edge type**: `enables` | `conflicts` | `prerequisite` | `subsumes` | `composable`
 
 ## Tech stack

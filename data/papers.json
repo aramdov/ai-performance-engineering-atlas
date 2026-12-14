@@ -171,5 +171,449 @@
     "venue": "ICML 2024",
     "arxiv": "2402.02750",
     "oneLiner": "Per-channel key / per-token value 2-bit KV quantization with no tuning: 2.6x less peak memory, 2.35-3.47x serving throughput"
+  },
+  {
+    "id": "fa4_paper",
+    "title": "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling",
+    "authors": "Zadouri et al.",
+    "year": 2026,
+    "arxiv": "2603.05451",
+    "oneLiner": "Blackwell TMEM, 2-CTA MMA, FMA-emulated exp, and CuTe-DSL hit 1,613 TFLOPs/s BF16 (71% B200 util, 1.3x over cuDNN 9.13, 2.7x over Triton)"
+  },
+  {
+    "id": "hopper_fa2_cutlass_paper",
+    "title": "A Case Study in CUDA Kernel Fusion: Implementing FlashAttention-2 on NVIDIA Hopper Architecture using the CUTLASS Library",
+    "authors": "Bikshandi & Shah",
+    "year": 2023,
+    "arxiv": "2312.11918",
+    "oneLiner": "Hopper TMA, WGMMA, and CuTe layout swizzling achieve 20-50% higher FLOPs/s over FA2 on H100 PCIe"
+  },
+  {
+    "id": "nsa_paper",
+    "title": "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention",
+    "authors": "Yuan et al.",
+    "year": 2025,
+    "venue": "ACL 2025 (Best Paper)",
+    "arxiv": "2502.11089",
+    "oneLiner": "Hardware-aligned 3-branch trainable sparse attention delivers 11.6x decode, 9.0x forward, and 6.0x backward speedup at 64k context"
+  },
+  {
+    "id": "moba_paper",
+    "title": "MoBA: Mixture of Block Attention for Long-Context LLMs",
+    "authors": "Lu et al.",
+    "year": 2025,
+    "arxiv": "2502.13189",
+    "oneLiner": "MoE-style dynamic routing over KV blocks speeds up prefill by 6.5x at 1M tokens and 16x at 10M tokens"
+  },
+  {
+    "id": "flex_attn_paper",
+    "title": "Flex Attention: A Programming Model for Generating Optimized Attention Kernels",
+    "authors": "Dong et al.",
+    "year": 2024,
+    "venue": "MLSys 2025",
+    "arxiv": "2412.05496",
+    "oneLiner": "PyTorch score_mod/mask_mod compiled via Inductor matches FA2 (1.0-1.22x) and runs 5.5-8x faster than SDPA on custom masks"
+  },
+  {
+    "id": "flashinfer_paper",
+    "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+    "authors": "Ye et al.",
+    "year": 2025,
+    "venue": "MLSys 2025",
+    "arxiv": "2501.01005",
+    "oneLiner": "Composable block-sparse KV formats and JIT attention templates cut inter-token latency 29-69% across serving engines"
+  },
+  {
+    "id": "mamba_paper",
+    "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+    "authors": "Gu & Dao",
+    "year": 2023,
+    "arxiv": "2312.00752",
+    "oneLiner": "Input-dependent selective SSM with hardware-aware scan achieves O(N) scaling and 5x higher inference throughput than Transformers"
+  },
+  {
+    "id": "mamba2_paper",
+    "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+    "authors": "Dao & Gu",
+    "year": 2024,
+    "venue": "ICML 2024",
+    "arxiv": "2405.21060",
+    "oneLiner": "State Space Duality casts SSMs as chunked Tensor Core matmuls, running 2-8x faster than Mamba-1"
+  },
+  {
+    "id": "gated_deltanet_paper",
+    "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+    "authors": "Yang et al.",
+    "year": 2024,
+    "venue": "ICLR 2025",
+    "arxiv": "2412.06464",
+    "oneLiner": "Combines adaptive decay gating with error-correcting delta updates and chunked Triton kernels to beat Mamba-2 on retrieval"
+  },
+  {
+    "id": "kimi_linear_paper",
+    "title": "Kimi Linear: An Expressive, Efficient Attention Architecture",
+    "authors": "Moonshot AI",
+    "year": 2025,
+    "arxiv": "2510.26692",
+    "oneLiner": "3:1 hybrid interleaving Kimi Delta Attention with MLA cuts KV cache by 75% and reaches 6x decode throughput at 1M context"
+  },
+  {
+    "id": "speed_always_wins_paper",
+    "title": "Speed Always Wins: A Survey on Efficient Architectures for Large Language Models",
+    "authors": "Sun et al.",
+    "year": 2025,
+    "arxiv": "2508.09834",
+    "oneLiner": "Comprehensive taxonomy of linear sequence models, hardware-aligned sparse attention, quantized attention, modern MoE, and hybrids"
+  },
+  {
+    "id": "thunderkittens_paper",
+    "title": "ThunderKittens: Simple, Fast, and Adorable AI Kernels",
+    "authors": "Spector et al.",
+    "year": 2024,
+    "venue": "ICLR 2025",
+    "arxiv": "2410.20399",
+    "oneLiner": "16x16 tile C++ DSL matches FA3 forward and runs 10-40% faster on attention backward and up to 14x faster on linear attention"
+  },
+  {
+    "id": "tilelang_paper",
+    "title": "TileLang: A Composable Tiled Programming Model for AI Systems",
+    "authors": "Wang et al.",
+    "year": 2025,
+    "venue": "ICLR 2025 (Oral)",
+    "arxiv": "2504.17577",
+    "oneLiner": "Composable Pythonic tiled DSL with explicit memory placement achieves up to 5x over Triton on H100 and 6x on MI300X"
+  },
+  {
+    "id": "kernelbench_paper",
+    "title": "KernelBench: Can LLMs Write Efficient GPU Kernels?",
+    "authors": "Ouyang et al.",
+    "year": 2025,
+    "venue": "ICML 2025",
+    "arxiv": "2502.10517",
+    "oneLiner": "250-task GPU kernel benchmark; zero-shot LLMs score <20% fast_1, while profiler-in-the-loop feedback doubles L2 fast_1 to 72%"
+  },
+  {
+    "id": "tritonbench_paper",
+    "title": "TRITONBENCH: Benchmarking Large Language Model Capabilities for Generating Triton Operators",
+    "authors": "Li et al.",
+    "year": 2025,
+    "venue": "ACL 2025 Findings",
+    "arxiv": "2502.14752",
+    "oneLiner": "Evaluates LLM Triton generation on 184 GitHub ops and 166 fused ops; top execution accuracy reaches only 23.9% on real ops"
+  },
+  {
+    "id": "kevin_paper",
+    "title": "Kevin: Multi-Turn RL for Generating CUDA Kernels",
+    "authors": "Baronio et al.",
+    "year": 2025,
+    "arxiv": "2507.11948",
+    "oneLiner": "Multi-turn RL over compile/profile feedback raises QwQ-32B CUDA correctness 56%->82% and mean speedup 0.53x->1.10x on KernelBench"
+  },
+  {
+    "id": "ttt_discover_paper",
+    "title": "Learning to Discover at Test Time",
+    "authors": "Yuksekgonul et al.",
+    "year": 2026,
+    "arxiv": "2601.16175",
+    "oneLiner": "Test-time reinforcement learning discovers GPU kernels outperforming best human GPU MODE submissions by up to 2x"
+  },
+  {
+    "id": "robust_kbench_paper",
+    "title": "Towards Robust Agentic CUDA Kernel Benchmarking, Verification, and Optimization",
+    "authors": "Lange et al.",
+    "year": 2025,
+    "arxiv": "2509.14279",
+    "oneLiner": "Hardens GPU kernel benchmarks against reward hacking and combines evolutionary optimization with LLM-based verifiers"
+  },
+  {
+    "id": "demystifying_nccl_paper",
+    "title": "Demystifying NCCL: An In-depth Analysis of GPU Communication Protocols and Algorithms",
+    "authors": "Hu et al.",
+    "year": 2025,
+    "arxiv": "2507.04786",
+    "oneLiner": "Dissects NCCL Simple/LL/LL128 protocols and Ring/Tree/NVLS/PAT algorithms, validating the ATLAHS simulator within 5% error"
+  },
+  {
+    "id": "sarathi_serve_paper",
+    "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+    "authors": "Agrawal et al.",
+    "year": 2024,
+    "venue": "OSDI 2024",
+    "arxiv": "2403.02310",
+    "oneLiner": "Chunked prefills + stall-free decode piggybacking boost serving capacity 2.6x-6.9x under strict latency SLOs"
+  },
+  {
+    "id": "distserve_paper",
+    "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+    "authors": "Zhong et al.",
+    "year": 2024,
+    "venue": "OSDI 2024",
+    "arxiv": "2401.09670",
+    "oneLiner": "Decoupling prefill and decode pools eliminates phase interference, serving up to 7.4x more requests under tight TTFT/TPOT SLOs"
+  },
+  {
+    "id": "splitwise_paper",
+    "title": "Splitwise: Efficient Generative LLM Inference Using Phase Splitting",
+    "authors": "Patel et al.",
+    "year": 2024,
+    "venue": "ISCA 2024",
+    "arxiv": "2311.18677",
+    "oneLiner": "Splits prompt and decode onto heterogeneous GPU pools for 1.4x throughput at 20% lower cost or 2.35x at equal power"
+  },
+  {
+    "id": "mooncake_paper",
+    "title": "Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot",
+    "authors": "Qin et al.",
+    "year": 2024,
+    "venue": "FAST 2025 (Best Paper)",
+    "arxiv": "2407.00079",
+    "oneLiner": "Disaggregated P/D plus cluster-wide DRAM/SSD KV cache pool increases long-context throughput up to 525% and >107% in production"
+  },
+  {
+    "id": "lmcache_paper",
+    "title": "LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference",
+    "authors": "Liu et al.",
+    "year": 2025,
+    "arxiv": "2510.09665",
+    "oneLiner": "Engine-agnostic KV cache offloading to DRAM/NVMe/object stores achieves up to 15x throughput and 7-10x faster TTFT on RAG/agent workloads"
+  },
+  {
+    "id": "cacheblend_paper",
+    "title": "CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion",
+    "authors": "Yao et al.",
+    "year": 2024,
+    "venue": "EuroSys 2025",
+    "arxiv": "2405.16444",
+    "oneLiner": "Reuses non-prefix KV chunks in RAG by selectively recomputing ~15% of tokens, cutting TTFT 2.2-3.3x with minimal quality loss"
+  },
+  {
+    "id": "sglang_paper",
+    "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+    "authors": "Zheng et al.",
+    "year": 2024,
+    "venue": "NeurIPS 2024",
+    "arxiv": "2312.07104",
+    "oneLiner": "RadixAttention prefix tree caching plus compressed-FSM constrained decoding deliver up to 6.4x throughput on structured programs"
+  },
+  {
+    "id": "xgrammar_paper",
+    "title": "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models",
+    "authors": "Dong et al.",
+    "year": 2024,
+    "venue": "MLSys 2025",
+    "arxiv": "2411.15100",
+    "oneLiner": "Splits context-independent and context-dependent grammar tokens for up to 100x faster per-token CFG/JSON mask generation"
+  },
+  {
+    "id": "eagle2_paper",
+    "title": "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees",
+    "authors": "Li et al.",
+    "year": 2024,
+    "venue": "EMNLP 2024",
+    "arxiv": "2406.16858",
+    "oneLiner": "Context-aware confidence-calibrated dynamic draft trees speed up lossless speculative decoding 3.05x-4.26x (20-40% over EAGLE-1)"
+  },
+  {
+    "id": "eagle3_paper",
+    "title": "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test",
+    "authors": "Li et al.",
+    "year": 2025,
+    "venue": "NeurIPS 2025",
+    "arxiv": "2503.01840",
+    "oneLiner": "Multi-layer feature fusion and training-time test scale speculative decoding to 6.5x speedup (~1.4x over EAGLE-2)"
+  },
+  {
+    "id": "mtp_paper",
+    "title": "Better & Faster Large Language Models via Multi-token Prediction",
+    "authors": "Gloeckle et al.",
+    "year": 2024,
+    "arxiv": "2404.19737",
+    "oneLiner": "Training n parallel future-token heads improves coding/reasoning quality and unlocks up to 3x faster self-speculative decoding"
+  },
+  {
+    "id": "test_time_compute_paper",
+    "title": "Scaling LLM Test-Time Compute Optimally",
+    "authors": "Snell et al.",
+    "year": 2024,
+    "arxiv": "2408.03314",
+    "oneLiner": "Difficulty-adaptive test-time search/revision is >4x more compute-efficient than best-of-N, beating a 14x larger model at matched FLOPs"
+  },
+  {
+    "id": "deepseek_r1_paper",
+    "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+    "authors": "DeepSeek-AI",
+    "year": 2025,
+    "arxiv": "2501.12948",
+    "oneLiner": "Large-scale RL induces emergent long-CoT reasoning, shifting inference workloads toward multi-thousand-token variable decode"
+  },
+  {
+    "id": "dynasor_paper",
+    "title": "Efficiently Serving LLM Reasoning Programs with Certaindex",
+    "authors": "Fu et al.",
+    "year": 2024,
+    "venue": "NeurIPS 2025",
+    "arxiv": "2412.20993",
+    "oneLiner": "Certaindex reasoning-stability proxy curbs overthinking, cutting token compute 50% and boosting throughput up to 3.3x"
+  },
+  {
+    "id": "deepseek_v3_paper",
+    "title": "DeepSeek-V3 Technical Report",
+    "authors": "DeepSeek-AI",
+    "year": 2024,
+    "arxiv": "2412.19437",
+    "oneLiner": "DualPipe, blockwise FP8 (1x128/128x128), MLA, and MTP train a 671B MoE on 14.8T tokens in 2.79M H800 GPU hours"
+  },
+  {
+    "id": "aux_loss_free_moe_paper",
+    "title": "Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts",
+    "authors": "Wang et al.",
+    "year": 2024,
+    "arxiv": "2408.15664",
+    "oneLiner": "Dynamic per-expert bias adjustments balance MoE token load without auxiliary losses that degrade language-modeling gradients"
+  },
+  {
+    "id": "zero_bubble_pp_paper",
+    "title": "Zero Bubble Pipeline Parallelism",
+    "authors": "Qi et al.",
+    "year": 2024,
+    "venue": "ICLR 2024",
+    "arxiv": "2401.10241",
+    "oneLiner": "Splitting backward into input-grad and weight-grad eliminates pipeline bubbles for 23-31% higher throughput over 1F1B"
+  },
+  {
+    "id": "ring_attention_paper",
+    "title": "Ring Attention with Blockwise Transformers for Near-Infinite Context",
+    "authors": "Liu et al.",
+    "year": 2023,
+    "venue": "ICLR 2024",
+    "arxiv": "2310.01889",
+    "oneLiner": "Overlaps ring P2P KV transfers with blockwise attention to scale context length linearly with device count"
+  },
+  {
+    "id": "ulysses_paper",
+    "title": "DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models",
+    "authors": "Jacobs et al.",
+    "year": 2023,
+    "arxiv": "2309.14509",
+    "oneLiner": "All-to-all sequence-to-head transpose enables attention-agnostic long-context training with O(N/P) communication"
+  },
+  {
+    "id": "usp_paper",
+    "title": "USP: A Unified Sequence Parallelism Approach for Long Context Generative AI",
+    "authors": "Fang & Zhao",
+    "year": 2024,
+    "arxiv": "2405.07719",
+    "oneLiner": "Hybrid 2D mesh combines intra-node Ulysses all-to-all with inter-node Ring Attention, removing head-count limits"
+  },
+  {
+    "id": "torchtitan_paper",
+    "title": "TorchTitan: One-stop PyTorch native solution for production ready LLM pre-training",
+    "authors": "Liang et al.",
+    "year": 2024,
+    "venue": "ICLR 2025",
+    "arxiv": "2410.06511",
+    "oneLiner": "Composable 4D parallelism (FSDP2/DTensor/Async TP/PP/CP) accelerates Llama 3.1 8B-405B training by 12.6%-65.1% on H100s"
+  },
+  {
+    "id": "ocp_mx_paper",
+    "title": "Microscaling Data Formats for Deep Learning",
+    "authors": "Rouhani et al.",
+    "year": 2023,
+    "arxiv": "2310.10537",
+    "oneLiner": "Standardizes shared-exponent 32-element microscaling blocks (MXFP4/MXFP6/MXFP8) for hardware-efficient sub-8-bit math"
+  },
+  {
+    "id": "nvfp4_pretrain_paper",
+    "title": "Pretraining Large Language Models with NVFP4",
+    "authors": "NVIDIA",
+    "year": 2025,
+    "arxiv": "2509.25149",
+    "oneLiner": "16-element E4M3-scaled NVFP4 with Random Hadamard Transform and stochastic rounding matches FP8 on a 12B/10T-token run"
+  },
+  {
+    "id": "smoothquant_paper",
+    "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+    "authors": "Xiao et al.",
+    "year": 2023,
+    "venue": "ICML 2023",
+    "arxiv": "2211.10438",
+    "oneLiner": "Migrates activation outliers into weights via per-channel scaling for lossless W8A8 serving (1.56x faster, 2x less memory)"
+  },
+  {
+    "id": "quarot_paper",
+    "title": "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs",
+    "authors": "Ashkboos et al.",
+    "year": 2024,
+    "venue": "NeurIPS 2024",
+    "arxiv": "2404.00456",
+    "oneLiner": "Randomized Hadamard rotations enable end-to-end W4A4KV4 inference on Llama-2-70B with <=0.47 PPL loss and 3.33x faster prefill"
+  },
+  {
+    "id": "spinquant_paper",
+    "title": "SpinQuant: LLM Quantization with Learned Rotations",
+    "authors": "Liu et al.",
+    "year": 2024,
+    "venue": "ICLR 2025",
+    "arxiv": "2405.16406",
+    "oneLiner": "Cayley-optimized learned rotations cut Llama-3-8B W4A4KV4 accuracy gap to FP16 by 45.1% over QuaRot"
+  },
+  {
+    "id": "bitnet_b158_paper",
+    "title": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits",
+    "authors": "Ma et al.",
+    "year": 2024,
+    "arxiv": "2402.17764",
+    "oneLiner": "Ternary {-1, 0, +1} weights replace float multiplications with additions while matching FP16 accuracy from 3B+ scale"
+  },
+  {
+    "id": "bitnet_2b4t_paper",
+    "title": "BitNet b1.58 2B4T Technical Report",
+    "authors": "Ma et al.",
+    "year": 2025,
+    "arxiv": "2504.12285",
+    "oneLiner": "First open-weight natively trained 2B/4T-token ternary LLM hits 0.4 GB memory, 29 ms CPU decode, and ~10x lower energy"
+  },
+  {
+    "id": "sageattn1_paper",
+    "title": "SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration",
+    "authors": "Zhang et al.",
+    "year": 2024,
+    "venue": "ICLR 2025",
+    "arxiv": "2410.02367",
+    "oneLiner": "Smoothing Q/K matrices enables plug-and-play INT8 attention with ~2x speedup over FlashAttention-2"
+  },
+  {
+    "id": "sageattn3_paper",
+    "title": "SageAttention3: Microscaling FP4 Attention for Inference and An Exploration of 8-Bit Training",
+    "authors": "Zhang et al.",
+    "year": 2025,
+    "arxiv": "2505.11594",
+    "oneLiner": "Block-scaled FP4 attention on Blackwell reaches up to 5x speedup over FlashAttention with minimal quality degradation"
+  },
+  {
+    "id": "fp8_lm_paper",
+    "title": "FP8-LM: Training FP8 Large Language Models",
+    "authors": "Peng et al.",
+    "year": 2023,
+    "arxiv": "2310.18313",
+    "oneLiner": "Extends FP8 to gradients and optimizer states, cutting GPT-175B training memory by ~39% without hyperparameter changes"
+  },
+  {
+    "id": "gqa_paper",
+    "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+    "authors": "Ainslie et al.",
+    "year": 2023,
+    "venue": "EMNLP 2023",
+    "arxiv": "2305.13245",
+    "oneLiner": "Grouping query heads per KV head via 5%-budget uptraining achieves near-MHA quality at MQA decode speed"
+  },
+  {
+    "id": "h2o_paper",
+    "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+    "authors": "Zhang et al.",
+    "year": 2023,
+    "venue": "NeurIPS 2023",
+    "arxiv": "2306.14048",
+    "oneLiner": "Dynamic eviction retaining 20% heavy-hitter + recent KV tokens preserves accuracy while sharply boosting throughput"
   }
 ]
