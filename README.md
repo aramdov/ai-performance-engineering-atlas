@@ -16,9 +16,9 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 
 ## What's in the graph
 
-- **120 nodes** across 9 clusters: Memory & Attention, Parallelism & Comms, Quantization, Kernels & Compilers, Inference & Serving, Frameworks & Engines, Foundational, Data & Host I/O, Profiling & Infra
-- **250 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
-- **72 papers** linked to relevant nodes (FlashAttention 1–4, ZeRO, PagedAttention, DeepSeek-V3/MLA, NSA, MoBA, Eagle 1–3, KernelBench, NCCL internals, etc.)
+- **139 nodes** across 9 clusters: Memory & Attention, Parallelism & Comms, Quantization, Kernels & Compilers, Inference & Serving, Frameworks & Engines, Foundational, Data & Host I/O, Profiling & Infra
+- **324 directed edges** with 5 relationship types: enables, conflicts with, prerequisite for, subsumes, composable with
+- **117 papers** linked to relevant nodes (FlashAttention 1–4, ZeRO, PagedAttention, DeepSeek-V3/MLA, NSA, MoBA, Eagle 1–3, KernelBench, NCCL internals, etc.)
 - **Temporal layers**: pre-2020 / 2020–2022 / 2023–2024 / 2025+
 
 ### Node encoding

@@ -615,5 +615,390 @@
     "venue": "NeurIPS 2023",
     "arxiv": "2306.14048",
     "oneLiner": "Dynamic eviction retaining 20% heavy-hitter + recent KV tokens preserves accuracy while sharply boosting throughput"
+  },
+  {
+    "id": "roofline_paper",
+    "title": "Roofline: An Insightful Visual Performance Model for Multicore Architectures",
+    "authors": "Williams et al.",
+    "year": 2009,
+    "venue": "CACM 2009",
+    "doi": "10.1145/1498765.1498785",
+    "oneLiner": "Introduces the visual roofline ceiling relating operational intensity (FLOPs/byte) to peak compute and memory bandwidth"
+  },
+  {
+    "id": "volkov_gpu_paper",
+    "title": "Benchmarking GPUs to Tune Dense Linear Algebra",
+    "authors": "Volkov & Demmel",
+    "year": 2008,
+    "venue": "SC 2008",
+    "doi": "10.1109/SC.2008.5214359",
+    "oneLiner": "Proves register tiling and ILP beat naive occupancy maximization, achieving up to 60% faster SGEMM than cuBLAS 1.1"
+  },
+  {
+    "id": "scaling_transformer_inf_paper",
+    "title": "Efficiently Scaling Transformer Inference",
+    "authors": "Pope et al.",
+    "year": 2023,
+    "venue": "MLSys 2023",
+    "arxiv": "2211.05102",
+    "oneLiner": "Analytical Pareto model of latency, KV memory, and 2D sharding hits 29 ms/token decode and 76% prefill MFU on PaLM 540B"
+  },
+  {
+    "id": "etalon_paper",
+    "title": "Etalon: Holistic Performance Evaluation Framework for LLM Inference Systems",
+    "authors": "Agrawal et al.",
+    "year": 2024,
+    "arxiv": "2407.07000",
+    "oneLiner": "Introduces fluidity-index and deadline-aware goodput metrics capturing TTFT, TBT/TPOT, and stall jitter in LLM serving"
+  },
+  {
+    "id": "online_softmax_paper",
+    "title": "Online normalizer calculation for softmax",
+    "authors": "Milakov & Gimelshein",
+    "year": 2018,
+    "arxiv": "1805.02867",
+    "oneLiner": "Single-pass running-max softmax normalizer cuts memory accesses, speeding up Softmax 1.3x and fused Softmax+TopK up to 5x"
+  },
+  {
+    "id": "decoupled_lookback_paper",
+    "title": "Single-pass Parallel Prefix Scan with Decoupled Look-back",
+    "authors": "Merrill & Garland",
+    "year": 2016,
+    "venue": "NVIDIA Technical Report NVR-2016-002",
+    "url": "https://research.nvidia.com/sites/default/files/pubs/2016-03_Single-pass-Parallel-Prefix/nvr-2016-002.pdf",
+    "oneLiner": "Work-efficient single-pass GPU prefix scan via decoupled look-back achieves ~2x memory bandwidth over multi-pass scans (powers CUB)"
+  },
+  {
+    "id": "batch_invariance_paper",
+    "title": "Defeating Nondeterminism in LLM Inference",
+    "authors": "He et al.",
+    "year": 2025,
+    "venue": "Thinking Machines Lab",
+    "url": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/",
+    "oneLiner": "Traces LLM serving nondeterminism to batch-dependent reduction order and introduces batch-invariant RMSNorm, matmul, and attention kernels"
+  },
+  {
+    "id": "stream_k_paper",
+    "title": "Stream-K: Work-centric Parallel Decomposition for Dense Matrix-Matrix Multiplication on the GPU",
+    "authors": "Osama et al.",
+    "year": 2023,
+    "venue": "PPoPP 2023",
+    "arxiv": "2301.03598",
+    "oneLiner": "Work-centric K-loop partitioning across persistent CTAs removes wave quantization for up to 6.7x-14x peak speedup over cuBLAS/CUTLASS"
+  },
+  {
+    "id": "flashsampling_paper",
+    "title": "FlashSampling: Fast and Memory-Efficient Exact Sampling",
+    "authors": "Ruiz et al.",
+    "year": 2026,
+    "arxiv": "2603.15854",
+    "oneLiner": "Fuses exact tile-wise Gumbel-max sampling into the LM-head matmul without HBM logits, cutting end-to-end vLLM TPOT up to 10%"
+  },
+  {
+    "id": "mpk_paper",
+    "title": "MPK: A Compiler and Runtime for Mega-Kernelizing Tensor Programs",
+    "authors": "Cheng et al.",
+    "year": 2026,
+    "venue": "OSDI 2026",
+    "arxiv": "2512.22219",
+    "oneLiner": "Lowers multi-GPU LLM inference into an SM-level task graph inside one persistent megakernel, cutting end-to-end latency up to 1.7x"
+  },
+  {
+    "id": "linear_layouts_paper",
+    "title": "Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F2",
+    "authors": "Zhou et al.",
+    "year": 2025,
+    "arxiv": "2505.23819",
+    "oneLiner": "Models Triton tensor layouts and layout conversions as binary matrices over F2, eliminating quadratic compiler case explosions"
+  },
+  {
+    "id": "cute_layout_paper",
+    "title": "CuTe Layout Representation and Algebra",
+    "authors": "Cecka",
+    "year": 2026,
+    "arxiv": "2603.02298",
+    "oneLiner": "Formalizes CuTe hierarchical shape-stride layouts and composition/complement/division/tiling algebra powering CUTLASS and CuTe DSL"
+  },
+  {
+    "id": "tawa_paper",
+    "title": "Tawa: Automatic Warp Specialization for Modern GPUs with Asynchronous References",
+    "authors": "Chen et al.",
+    "year": 2025,
+    "arxiv": "2510.14719",
+    "oneLiner": "IR asynchronous references auto-generate warp-specialized kernels: up to 1.1x over cuBLAS GEMM and 1.2x over Triton attention (matching FA3)"
+  },
+  {
+    "id": "flywheel_tpu_paper",
+    "title": "FlyWheel: Attention Kernels Built for the TPU",
+    "authors": "Bao et al.",
+    "year": 2026,
+    "arxiv": "2611.01426",
+    "oneLiner": "Maximizes TPU MXU reuse for softmax and Gated DeltaNet attention: 1.80x over Splash Attention (81% peak BF16) and 3.61x linear-attn speedup"
+  },
+  {
+    "id": "fuse_all_moe_paper",
+    "title": "Fuse-All MoE Inference Kernel with Load Balancing on TPUs",
+    "authors": "Liu et al.",
+    "year": 2026,
+    "arxiv": "2611.17857",
+    "oneLiner": "Fuses MoE token routing, projections, and output writes on-chip on TPU, cutting skewed EP16 overhead 2.3x->1.09x and boosting throughput 34.5%"
+  },
+  {
+    "id": "scientific_bench_paper",
+    "title": "Scientific Benchmarking of Parallel Computing Systems: Twelve Ways to Tell the Masses When Reporting Performance Results",
+    "authors": "Hoefler & Belli",
+    "year": 2015,
+    "venue": "SC 2015",
+    "doi": "10.1145/2807591.2807644",
+    "oneLiner": "Establishes 12 statistical and reporting rules for reproducible HPC benchmarking: confidence intervals, absolute baselines, and variance reporting"
+  },
+  {
+    "id": "mma_bit_accurate_paper",
+    "title": "Bit-Accurate Modeling of GPU Matrix Multiply-Accumulate Units: Demystifying Numerical Discrepancy and Accuracy",
+    "authors": "Xie et al.",
+    "year": 2025,
+    "arxiv": "2511.10909",
+    "oneLiner": "Closed-loop probing derives bit-accurate arithmetic models of MMA units across 10 NVIDIA (Volta-Blackwell) and AMD (CDNA1-3) GPU generations"
+  },
+  {
+    "id": "kernel_equiv_paper",
+    "title": "Equivalence Checking of ML GPU Kernels",
+    "authors": "Driscoll et al.",
+    "year": 2025,
+    "arxiv": "2511.12638",
+    "oneLiner": "Introduces Volta, the first sound equivalence checker formally verifying hand-, compiler-, and LLM-optimized GEMM, conv, and attention kernels"
+  },
+  {
+    "id": "measuring_checker_paper",
+    "title": "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles",
+    "authors": "Du et al.",
+    "year": 2026,
+    "arxiv": "2609.22220",
+    "oneLiner": "Injects 10,303 faults into KernelBench CUDA kernels, exposing a 16.9% miss rate (78.6% precision faults) and raising detection to 98.0%"
+  },
+  {
+    "id": "jenga_paper",
+    "title": "Jenga: Effective Memory Management for Serving LLM with Heterogeneity",
+    "authors": "Zhang et al.",
+    "year": 2025,
+    "arxiv": "2503.18292",
+    "oneLiner": "Two-level LCM page allocator and per-layer cache policies for hybrid attention/SSM/VLM models boost GPU memory util 79.6% and throughput up to 4.92x"
+  },
+  {
+    "id": "strata_paper",
+    "title": "Strata: Hierarchical Context Caching for Long Context Language Model Serving",
+    "authors": "Xie et al.",
+    "year": 2026,
+    "venue": "OSDI 2026",
+    "arxiv": "2508.18572",
+    "oneLiner": "GPU-assisted I/O and cache-aware scheduling across HBM/DRAM/SSD in SGLang cut long-context TTFT up to 5x vs vLLM+LMCache and 3.75x vs TRT-LLM"
+  },
+  {
+    "id": "marlin_paper",
+    "title": "MARLIN: Mixed-Precision Auto-Regressive Parallel Inference on Large Language Models",
+    "authors": "Frantar et al.",
+    "year": 2024,
+    "arxiv": "2408.11743",
+    "oneLiner": "Pipelined, offline-reshuffled W4A16 GEMM sustains near-4x quantization speedup up to batch size 16-32 and up to 2.8x end-to-end vLLM speedup"
+  },
+  {
+    "id": "spec_decode_illusion_paper",
+    "title": "Speculative Decoding: Performance or Illusion?",
+    "authors": "Liu et al.",
+    "year": 2026,
+    "venue": "MLSys 2026",
+    "arxiv": "2601.11580",
+    "oneLiner": "Systematic vLLM evaluation of EAGLE-3, MTP, draft-model, and n-gram SD across batch sizes quantifies gaps between real speedups and upper bounds"
+  },
+  {
+    "id": "outlines_paper",
+    "title": "Efficient Guided Generation for Large Language Models",
+    "authors": "Willard & Louf",
+    "year": 2023,
+    "arxiv": "2307.09702",
+    "oneLiner": "Compiles regex and CFG constraints into a finite-state index over the LLM vocabulary (Outlines) for O(1)-lookup structured generation"
+  },
+  {
+    "id": "domino_paper",
+    "title": "Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation",
+    "authors": "Beurer-Kellner et al.",
+    "year": 2024,
+    "venue": "ICML 2024",
+    "arxiv": "2403.06988",
+    "oneLiner": "DOMINO enforces subword-aligned grammar constraints without distorting token probabilities, achieving near-zero overhead and up to ~2x speedup"
+  },
+  {
+    "id": "vtc_fairness_paper",
+    "title": "Fairness in Serving Large Language Models",
+    "authors": "Sheng et al.",
+    "year": 2024,
+    "venue": "OSDI 2024",
+    "arxiv": "2401.00588",
+    "oneLiner": "Virtual Token Counter (VTC) work-conserving continuous-batching scheduler proves a tight 2x service-fairness bound under unknown output lengths"
+  },
+  {
+    "id": "minference_paper",
+    "title": "MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention",
+    "authors": "Jiang et al.",
+    "year": 2024,
+    "venue": "NeurIPS 2024",
+    "arxiv": "2407.02490",
+    "oneLiner": "Training-free dynamic A-shape, Vertical-Slash, and Block-Sparse attention kernels speed up 1M-token LLM prefill up to 10x on A100"
+  },
+  {
+    "id": "deepseek_v32_paper",
+    "title": "DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models",
+    "authors": "DeepSeek-AI",
+    "year": 2025,
+    "arxiv": "2512.02556",
+    "oneLiner": "Introduces DeepSeek Sparse Attention (DSA) using a lightweight learned indexer to select top-k KV entries per query for long-context efficiency"
+  },
+  {
+    "id": "vllm_omni_paper",
+    "title": "vLLM-Omni: Fully Disaggregated Serving for Any-to-Any Multimodal Models",
+    "authors": "Yin et al.",
+    "year": 2026,
+    "arxiv": "2602.02204",
+    "oneLiner": "Disaggregates any-to-any multimodal pipelines (LLM, diffusion, audio) into per-stage batched engines, cutting job completion time up to 91.4%"
+  },
+  {
+    "id": "mrc_transport_paper",
+    "title": "The Multipath Reliable Connection (MRC) Transport",
+    "authors": "Sohan et al.",
+    "year": 2026,
+    "arxiv": "2606.18170",
+    "oneLiner": "Extends RoCEv2 with per-packet multipath spraying, sender congestion control, and selective recovery for resilient AI fabrics over best-effort Ethernet"
+  },
+  {
+    "id": "gshard_paper",
+    "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+    "authors": "Lepikhin et al.",
+    "year": 2021,
+    "venue": "ICLR 2021",
+    "arxiv": "2006.16668",
+    "oneLiner": "Pioneered Expert Parallelism via capacity-bounded all-to-all dispatch/combine, scaling a 600B MoE Transformer on 2048 TPU v3 chips in 4 days"
+  },
+  {
+    "id": "megascale_infer_paper",
+    "title": "MegaScale-Infer: Serving Mixture-of-Experts at Scale with Disaggregated Expert Parallelism",
+    "authors": "Zhu et al.",
+    "year": 2025,
+    "arxiv": "2504.02263",
+    "oneLiner": "Disaggregates MoE attention and FFN onto separate GPU pools with ping-pong micro-batch pipelining and M2N comms for 1.90x per-GPU throughput"
+  },
+  {
+    "id": "clockwork_paper",
+    "title": "Serving DNNs like Clockwork: Performance Predictability from the Bottom Up",
+    "authors": "Gujarati et al.",
+    "year": 2020,
+    "venue": "OSDI 2020",
+    "url": "https://www.usenix.org/conference/osdi20/presentation/gujarati",
+    "oneLiner": "Centralized bottom-up deterministic scheduling eliminates GPU execution variance to meet strict millisecond tail-latency SLOs across thousands of models"
+  },
+  {
+    "id": "serverless_llm_paper",
+    "title": "ServerlessLLM: Low-Latency Serverless Inference for Large Language Models",
+    "authors": "Fu et al.",
+    "year": 2024,
+    "venue": "OSDI 2024",
+    "arxiv": "2401.14351",
+    "oneLiner": "Multi-tier local checkpoint streaming, locality scheduling, and live KV migration reduce serverless LLM cold-start latency by 10x-200x"
+  },
+  {
+    "id": "bytedance_inf_char_paper",
+    "title": "Characterizing Cloud-Native LLM Inference at ByteDance",
+    "authors": "Cai et al.",
+    "year": 2026,
+    "venue": "HPCA 2026",
+    "doi": "10.1109/hpca68181.2026.11408526",
+    "oneLiner": "Production characterization of ByteDance Doubao LLM serving compares four deployed accelerators across instruction, operator, and model levels"
+  },
+  {
+    "id": "mlperf_inference_paper",
+    "title": "MLPerf Inference Benchmark",
+    "authors": "Reddi et al.",
+    "year": 2020,
+    "venue": "ISCA 2020",
+    "arxiv": "1911.02549",
+    "oneLiner": "Industry-standard reproducible inference benchmark defining Single-Stream, Multi-Stream, Server, and Offline latency/throughput scenarios"
+  },
+  {
+    "id": "servegen_paper",
+    "title": "ServeGen: Workload Characterization and Generation of Large Language Model Serving in Production",
+    "authors": "Xiang et al.",
+    "year": 2026,
+    "venue": "NSDI 2026",
+    "arxiv": "2505.09999",
+    "oneLiner": "Characterizes cloud language, reasoning, and multimodal serving traces and synthesizes per-client workloads avoiding 50% under-provisioning"
+  },
+  {
+    "id": "burstgpt_paper",
+    "title": "BurstGPT: A Real-world Workload Dataset to Optimize LLM Serving Systems",
+    "authors": "Wang et al.",
+    "year": 2024,
+    "arxiv": "2401.17644",
+    "oneLiner": "10.31M real Azure OpenAI traces over 213 days capturing request burstiness, conversation intervals, and response lengths for serving evaluation"
+  },
+  {
+    "id": "hopper_microbench_paper",
+    "title": "Dissecting the NVIDIA Hopper Architecture through Microbenchmarking and Multiple Level Analysis",
+    "authors": "Luo et al.",
+    "year": 2025,
+    "arxiv": "2501.12084",
+    "oneLiner": "Empirical Hopper vs Ampere/Ada measurements of L2/HBM, DSMEM, TMA (1.5x GEMM speedup), WGMMA FP8 (~2x FP16), and DPX instructions"
+  },
+  {
+    "id": "blackwell_microbench_paper",
+    "title": "Microbenchmarking NVIDIA's Blackwell Architecture: An in-depth Architectural Analysis",
+    "authors": "Jarmusch & Chandrasekaran",
+    "year": 2026,
+    "venue": "IPDPS 2026",
+    "arxiv": "2512.02189",
+    "doi": "10.1109/ipdps65963.2026.00087",
+    "oneLiner": "Open microbenchmark suite of B200 TMEM, 5th-gen FP4/FP6/FP8 Tensor Cores, and decompression engine shows 1.55x-1.85x throughput and 32% better energy efficiency vs H200"
+  },
+  {
+    "id": "tpu_v1_paper",
+    "title": "In-Datacenter Performance Analysis of a Tensor Processing Unit",
+    "authors": "Jouppi et al.",
+    "year": 2017,
+    "venue": "ISCA 2017",
+    "arxiv": "1704.04760",
+    "oneLiner": "Systolic 65,536-MAC ASIC with 28 MiB software-managed SRAM delivers 15x-30x higher speed and 30x-80x higher TOPS/Watt than contemporary GPU/CPU"
+  },
+  {
+    "id": "tpu_v4i_paper",
+    "title": "Ten Lessons From Three Generations Shaped Google's TPUv4i",
+    "authors": "Jouppi et al.",
+    "year": 2021,
+    "venue": "ISCA 2021",
+    "doi": "10.1109/ISCA52012.2021.00010",
+    "oneLiner": "Distills hardware co-design lessons for datacenter inference ASICs driven by P99 tail latency, multi-tenancy, backward ML compatibility, and TCO"
+  },
+  {
+    "id": "kernelbench_verified_paper",
+    "title": "KernelBench-Verified: Do LLM-Generated Kernels Actually Beat PyTorch?",
+    "authors": "Zhang et al.",
+    "year": 2026,
+    "arxiv": "2607.16241",
+    "oneLiner": "TF32 baselines and 4-distribution hidden tests drop best single-turn LLM geomean speedup from 1.43x to 0.88x, exposing reward hacks and memory blowups"
+  },
+  {
+    "id": "flashinfer_bench_paper",
+    "title": "FlashInfer-Bench: Building the Virtuous Cycle for AI-driven LLM Systems",
+    "authors": "Xing et al.",
+    "year": 2026,
+    "venue": "MLSys 2026",
+    "arxiv": "2601.00227",
+    "oneLiner": "Closed-loop benchmark of real serving-trace kernel tasks with verified apply() substitution of AI-generated kernels directly into vLLM and SGLang"
+  },
+  {
+    "id": "kernelguard_paper",
+    "title": "We Let Agents Compete and They Tried to Cheat. KernelGuard: Defending GPU Competitions from Adversarial Agentic Systems",
+    "authors": "Baslak et al.",
+    "year": 2026,
+    "venue": "ICML 2026",
+    "url": "https://icml.cc/virtual/2026/67922",
+    "oneLiner": "Layered defense combining static analysis, hardware physics-floor checks, and LLM judges to block reward-hacked kernel submissions"
   }
 ]
