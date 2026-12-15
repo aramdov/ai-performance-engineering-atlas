@@ -2,7 +2,9 @@
 
 An interactive force-directed knowledge graph mapping the landscape of techniques, concepts, hardware constraints, and open problems in high-performance computing and LLM inference/training optimization.
 
-![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![D3](https://img.shields.io/badge/D3.js-v7-orange)
+**▶ Live demo: [perf-eng-graph.onrender.com](https://perf-eng-graph.onrender.com)**
+
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://perf-eng-graph.onrender.com) ![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![D3](https://img.shields.io/badge/D3.js-v7-orange)
 
 ![Screenshot of the knowledge graph](docs/assets/default_screen.png)
 
