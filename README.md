@@ -1,4 +1,4 @@
-# HPC & LLM Performance Engineering — Knowledge Graph
+# Performance Atlas — HPC & LLM Engineering
 
 An interactive force-directed knowledge graph mapping the landscape of techniques, concepts, hardware constraints, and open problems in high-performance computing and LLM inference/training optimization.
 
@@ -7,8 +7,6 @@ An interactive force-directed knowledge graph mapping the landscape of technique
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://perf-eng-graph.onrender.com) ![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![D3](https://img.shields.io/badge/D3.js-v7-orange)
 
 ![Screenshot of the knowledge graph](docs/assets/default_screen.png)
-
-<p align="center"><img src="docs/assets/demo.gif" alt="Interactive demo" width="800"></p>
 
 ## Why this exists
 
@@ -30,18 +28,7 @@ The performance engineering space for LLMs moves fast. Papers, techniques, and s
 | Square | Hardware constraint |
 | Pentagon | Open problem |
 
-| Color | Domain |
-|-------|--------|
-| Orange | Memory optimization |
-| Blue | Parallelism |
-| Purple | Quantization |
-| Yellow | Scheduling / batching |
-| Green | Kernels / compute |
-| Cyan | Systems / frameworks |
-| Pink | Data & Host I/O |
-| Teal | Profiling & Infra |
-| Red | Emerging / contested |
-| White | Foundational |
+Node color identifies the cluster shown in the sidebar. Larger nodes have more connections across the atlas. Select a node to see arrows colored by relationship type. The in-app guide explains the colors.
 
 ## Getting started
 
@@ -62,13 +49,12 @@ npm run preview  # preview the production build locally
 
 ## How to use
 
-- **Click a node** to see its description, key insight, paper references, and clickable connections with edge rationales
-- **Hover a node** for quick neighbor highlighting and a tooltip summary
-- **Drag nodes** to rearrange the force layout
-- **Zoom/pan** with scroll wheel and click-drag on background (or use **Reset / Fit View**)
-- **`Cmd+K`** to open search — matches node labels, descriptions, insights, and paper titles/authors
-- **Temporal & Cluster filters** (top-right) dim nodes outside the selected era or cluster
-- **Click background** to deselect and restore the full graph
+- **Explore the graph.** Scroll to zoom, drag the background to pan, or click the minimap to recenter. Zooming in reveals more labels. Drag individual nodes to rearrange them.
+- **Follow a connection.** Hover to preview neighbors. Select a node to see its immediate connections, papers and technical details. Click a neighbor to continue, or press Escape to return to the map.
+- **Find a topic.** Press Cmd+K or Ctrl+K to search names, descriptions, insights, paper titles and authors. Arrow keys navigate search results or move between focused graph nodes. Enter opens a node.
+- **Narrow the view.** Combine cluster, node type and era filters. The counts above the graph reflect the matching nodes, connections between them and distinct papers.
+- **Browse the index.** Switch between nodes and papers with the same filters. Sort nodes by name, total connections or era.
+- **Share a node.** Use the link button in its detail panel or copy the URL.
 
 ## Project structure
 
@@ -80,16 +66,18 @@ perf-eng-graph/
     papers.json         # Paper references (title, authors, year, arXiv)
   src/
     types/graph.ts      # TypeScript domain model (GraphNode, GraphEdge, Paper, etc.)
-    constants/colors.ts # Color scheme for nodes, edges, and clusters
+    constants/colors.ts # Color scheme and graph vocabulary
     hooks/
       useGraphData.ts       # Loads and indexes JSON data
-      useForceSimulation.ts # D3 force simulation with cluster gravity
+      useForceSimulation.ts # Deterministic cluster layout and node neighborhoods
     components/
-      GraphCanvas.tsx    # Core SVG rendering (D3 imperative, React container)
-      Legend.tsx          # Shape / color / edge type legend
-      TemporalFilter.tsx # Era filter buttons
+      GraphCanvas.tsx    # Interactive SVG graph and minimap
+      Legend.tsx          # Filter sidebar and graph guide
+      TemporalFilter.tsx # Era selector
       NodeDetail.tsx     # Slide-in drill-down panel
-      SearchBar.tsx      # Fuzzy search with keyboard navigation
+      SearchBar.tsx      # Ranked search with keyboard navigation
+      IndexView.tsx        # Filtered node and paper lists
+      labels.ts            # Zoom-aware label placement
     App.tsx              # Composition root
 ```
 
@@ -152,7 +140,7 @@ Add an entry to `data/papers.json`:
 - **D3.js v7** — force simulation, SVG rendering, zoom/pan/drag
 - **Vite** — build tool with hot reload
 
-The D3/React boundary follows the standard pattern: React owns the `<svg>` container and state, D3 owns the SVG contents via imperative `useEffect` hooks. This avoids React re-renders on every simulation tick (~60fps).
+D3 settles the force layout once per orientation and handles zoom, pan and drag gestures. React renders the SVG from those coordinates and the current view. The bundled DM Sans font is distributed under the [SIL Open Font License](public/fonts/OFL.txt).
 
 ## License
 

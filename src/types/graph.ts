@@ -63,20 +63,8 @@ export interface Paper {
   oneLiner: string;
 }
 
-// D3 simulation types (nodes get x/y/vx/vy at runtime)
-export interface SimNode extends GraphNode {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  fx?: number | null;
-  fy?: number | null;
-  hidden?: boolean;
-}
-
-export interface SimEdge {
-  source: SimNode;
-  target: SimNode;
-  type: EdgeType;
-  note?: string;
+export interface Filters {
+  cluster: ClusterName | 'all';
+  shape: NodeShape | 'all';
+  era: Era | 'all';
 }

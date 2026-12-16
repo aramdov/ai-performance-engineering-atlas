@@ -1,466 +1,251 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
-import * as d3 from 'd3';
-import type { GraphNode, GraphEdge, SimNode, NodeShape, Era, ClusterName, EdgeType } from '../types/graph';
-import { useForceSimulation } from '../hooks/useForceSimulation';
-import { NODE_COLORS, EDGE_COLORS, CLUSTER_COLORS, CLUSTER_LABELS } from '../constants/colors';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { drag, extent, select, zoom, zoomIdentity, zoomTransform, type ZoomTransform } from 'd3';
+import type { GraphNode, GraphEdge } from '../types/graph';
+import { neighborhood, useForceSimulation, type Point, type Size, type Vertex } from '../hooks/useForceSimulation';
+import { CLUSTER_COLORS, CLUSTER_LABELS, EDGE_COLORS, SHAPES } from '../constants/colors';
+import { Icon, SymbolPath } from './Icon';
+import { placeLabels } from './labels';
 
 interface GraphCanvasProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
-  selectedNodeId: string | null;
-  filterEra: Era | 'all';
-  filterCluster: ClusterName | 'all';
-  resetViewCounter: number;
-  onNodeSelect: (nodeId: string | null) => void;
+  matches: Set<string>;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  labels: boolean;
+  links: boolean;
 }
 
-const NODE_RADIUS = 14;
-
-const ERA_COLORS: Record<Era, string> = {
-  'pre2020': '#555',
-  '2020-2022': '#777',
-  '2023-2024': '#aaa',
-  '2025+': '#38bdf8',
-};
-
-function shapePath(shape: NodeShape, r: number): string | null {
-  if (shape === 'hexagon') {
-    const pts = Array.from({ length: 6 }, (_, i) => {
-      const a = (Math.PI / 3) * i - Math.PI / 6;
-      return `${r * Math.cos(a)},${r * Math.sin(a)}`;
-    });
-    return `M${pts.join('L')}Z`;
-  }
-  if (shape === 'square') {
-    return `M${-r},${-r}L${r},${-r}L${r},${r}L${-r},${r}Z`;
-  }
-  if (shape === 'pentagon') {
-    const pts = Array.from({ length: 5 }, (_, i) => {
-      const a = (2 * Math.PI / 5) * i - Math.PI / 2;
-      return `${r * Math.cos(a)},${r * Math.sin(a)}`;
-    });
-    return `M${pts.join('L')}Z`;
-  }
-  return null; // circle
+function arc(a: Vertex, b: Vertex, arrow: boolean) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const bend = arrow ? .055 : a.cluster === b.cluster ? .14 : .085;
+  const cx = (a.x + b.x) / 2 - dy * bend, cy = (a.y + b.y) / 2 + dx * bend;
+  const t = arrow ? (b.radius + 4) / Math.max(1, Math.hypot(b.x - cx, b.y - cy)) : 0;
+  return `M${a.x},${a.y} Q${cx},${cy} ${b.x + t * (cx - b.x)},${b.y + t * (cy - b.y)}`;
 }
 
-function hullPoints(nodePositions: { x: number; y: number }[], padding: number): [number, number][] | null {
-  if (nodePositions.length < 2) return null;
-
-  const pts: [number, number][] = [];
-  for (const n of nodePositions) {
-    // Add points around each node to create padding
-    for (let a = 0; a < 2 * Math.PI; a += Math.PI / 4) {
-      pts.push([n.x + padding * Math.cos(a), n.y + padding * Math.sin(a)]);
-    }
-  }
-  return d3.polygonHull(pts);
+function fit(points: Vertex[], { width, height }: Size) {
+  const [left, right] = extent(points, p => p.x) as [number, number];
+  const [top, bottom] = extent(points, p => p.y) as [number, number];
+  const scale = Math.min(4, width / (right - left + 110), height / (bottom - top + 78));
+  return zoomIdentity.translate(width / 2, height / 2).scale(scale)
+    .translate(-(left + right) / 2, -(top + bottom) / 2);
 }
 
-export function GraphCanvas({
-  nodes,
-  edges,
-  selectedNodeId,
-  filterEra,
-  filterCluster,
-  resetViewCounter,
-  onNodeSelect,
-}: GraphCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+const duration = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
-  // Store refs for D3 selections and zoom behavior so effects can access them
-  const gRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
-  const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+export function GraphCanvas({ nodes, edges, matches, selected, onSelect, labels, links }: GraphCanvasProps) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const overview = useRef<{ view: ZoomTransform; matches: Set<string> } | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [view, setView] = useState(zoomIdentity);
+  const [moved, setMoved] = useState<Record<string, Point>>({});
+  const base = useForceSimulation(nodes, edges, size);
+  const arrangement = useMemo(() => selected ? neighborhood(base, selected, edges, size) : base,
+    [base, selected, edges, size]);
+  const points = useMemo(() => arrangement.map(p => {
+    const delta = moved[(selected ?? '') + '/' + p.id];
+    return delta ? { ...p, x: p.x + delta.x * size.width, y: p.y + delta.y * size.height } : p;
+  }), [arrangement, moved, size, selected]);
 
-  // Measure container
-  useEffect(() => {
-    const parent = svgRef.current?.parentElement;
-    if (!parent) return;
+  const behavior = useMemo(() => zoom<SVGSVGElement, unknown>().scaleExtent([.5, 8])
+    .on('start', () => setHover(null))
+    .on('zoom', event => setView(event.transform)), []);
 
-    const ro = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        setDimensions({ width, height });
-      }
+  useLayoutEffect(() => {
+    const element = svg.current!;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width && height) setSize({ width, height });
     });
-    ro.observe(parent);
-    return () => ro.disconnect();
-  }, []);
+    observer.observe(element);
+    const root = select(element).call(behavior);
+    const groups = root.selectAll<SVGGElement, unknown>('.vertex');
+    groups.call(drag<SVGGElement, unknown>().clickDistance(4)
+      .on('start', () => { root.interrupt(); setHover(null); })
+      .on('drag', function (event) {
+        const id = (selected ?? '') + '/' + this.dataset.id!;
+        const k = zoomTransform(element).k;
+        setMoved(old => ({ ...old, [id]: {
+          x: (old[id]?.x ?? 0) + event.dx / k / element.clientWidth,
+          y: (old[id]?.y ?? 0) + event.dy / k / element.clientHeight,
+        } }));
+      }));
+    return () => {
+      observer.disconnect();
+      root.interrupt().on('.zoom', null);
+      groups.on('.drag', null);
+    };
+  }, [behavior, nodes, selected]);
 
-  // Tick handler: update positions via D3
-  const onTick = useCallback((_simNodes: SimNode[]) => {
-    const g = gRef.current;
-    if (!g) return;
-
-    // Update edges
-    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
-      .attr('x1', d => d.source.x)
-      .attr('y1', d => d.source.y)
-      .attr('x2', d => d.target.x)
-      .attr('y2', d => d.target.y);
-
-    // Update node groups
-    g.selectAll<SVGGElement, SimNode>('.node-group')
-      .attr('transform', d => `translate(${d.x},${d.y})`);
-
-    // Update hulls
-    const clusterMap = new Map<ClusterName, { x: number; y: number }[]>();
-    for (const n of _simNodes) {
-      if (n.hidden) continue;
-      if (!clusterMap.has(n.cluster)) clusterMap.set(n.cluster, []);
-      clusterMap.get(n.cluster)!.push({ x: n.x, y: n.y });
+  useLayoutEffect(() => {
+    if (!size.width) return;
+    const root = select(svg.current!).interrupt();
+    const shown = base.filter(p => matches.has(p.id));
+    if (selected) {
+      overview.current ??= { view: zoomTransform(svg.current!), matches };
+      root.call(behavior.transform, zoomIdentity);
+    } else {
+      const previous = overview.current;
+      overview.current = null;
+      const next = shown.length === base.length || !shown.length ? zoomIdentity : fit(shown, size);
+      if (previous?.matches === matches) root.call(behavior.transform, previous.view);
+      else root.transition().duration(duration()).call(behavior.transform, next);
     }
+  }, [base, size, matches, selected, behavior]);
 
-    g.selectAll<SVGPathElement, ClusterName>('.cluster-hull')
-      .attr('d', cluster => {
-        const positions = clusterMap.get(cluster);
-        if (!positions) return '';
-        const hull = hullPoints(positions, 40);
-        if (!hull) return '';
-        return `M${hull.map(p => p.join(',')).join('L')}Z`;
-      });
+  function navigate(next: ZoomTransform) {
+    select(svg.current!).interrupt().transition().duration(duration()).call(behavior.transform, next);
+  }
 
-    // Update cluster labels
-    g.selectAll<SVGTextElement, ClusterName>('.cluster-label')
-      .attr('x', cluster => {
-        const positions = clusterMap.get(cluster);
-        if (!positions || positions.length === 0) return 0;
-        return d3.mean(positions, p => p.x) ?? 0;
-      })
-      .attr('y', cluster => {
-        const positions = clusterMap.get(cluster);
-        if (!positions || positions.length === 0) return 0;
-        return (d3.min(positions, p => p.y) ?? 0) - 50;
-      });
-  }, []);
+  const focus = selected ?? hover;
+  const neighbors = new Set<string>();
+  for (const edge of edges) {
+    if (edge.source === focus) neighbors.add(edge.target);
+    if (edge.target === focus) neighbors.add(edge.source);
+  }
+  const projected = points.map(p => ({
+    ...p, x: view.applyX(p.x), y: view.applyY(p.y), radius: p.radius * Math.pow(view.k, .55),
+  }));
+  const index = new Map(projected.map(p => [p.id, p]));
+  const positions = labels ? placeLabels(
+    selected ? projected.filter(p => p.id === selected || neighbors.has(p.id)) : projected,
+    selected ? neighbors : matches, size, view.k, selected) : null;
+  const active = hover && hover !== selected && (!selected || neighbors.has(hover)) ? index.get(hover) : null;
+  const dim = (id: string) => focus ? id !== focus && !neighbors.has(id) : !matches.has(id);
 
-  const { simNodesRef, dragHandlers } = useForceSimulation({
-    nodes, edges, width: dimensions.width, height: dimensions.height, onTick,
-  });
+  const visible = projected.filter(p => p.x >= 0 && p.y >= 0 && p.x <= size.width && p.y <= size.height &&
+    (selected ? p.id === selected || neighbors.has(p.id) : matches.has(p.id)));
+  const entry = visible.find(p => p.id === selected) ?? visible[0];
 
-  // Track whether SVG has been initialized
-  const initializedRef = useRef(false);
-  // Store onNodeSelect in a ref to avoid recreating SVG when callback identity changes
-  const onNodeSelectRef = useRef(onNodeSelect);
-  onNodeSelectRef.current = onNodeSelect;
-
-  // Main D3 setup effect — runs once when nodes/edges are available and dimensions are known.
-  // Does NOT re-run on dimension changes (that would destroy the settled layout).
-  useEffect(() => {
-    if (!svgRef.current || !dimensions.width || !dimensions.height) return;
-    if (!nodes.length || !simNodesRef.current.length) return;
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
-
-    // --- Defs ---
-    const defs = svg.append('defs');
-
-    // Arrowhead markers per edge type
-    const edgeTypes: EdgeType[] = ['enables', 'conflicts', 'prerequisite', 'subsumes', 'composable'];
-    for (const et of edgeTypes) {
-      defs.append('marker')
-        .attr('id', `arrow-${et}`)
-        .attr('viewBox', '0 -5 10 10')
-        .attr('refX', 22)
-        .attr('refY', 0)
-        .attr('markerWidth', 6)
-        .attr('markerHeight', 6)
-        .attr('orient', 'auto')
-        .append('path')
-        .attr('d', 'M0,-4L10,0L0,4')
-        .attr('fill', EDGE_COLORS[et])
-        .attr('fill-opacity', 0.6);
+  function moveFocus(event: React.KeyboardEvent, p: Vertex) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onSelect(p.id);
+      return;
     }
-
-    // Glow filter
-    const filter = defs.append('filter')
-      .attr('id', 'glow')
-      .attr('x', '-50%').attr('y', '-50%')
-      .attr('width', '200%').attr('height', '200%');
-    filter.append('feGaussianBlur')
-      .attr('stdDeviation', '3')
-      .attr('result', 'blur');
-    const merge = filter.append('feMerge');
-    merge.append('feMergeNode').attr('in', 'blur');
-    merge.append('feMergeNode').attr('in', 'SourceGraphic');
-
-    // --- Zoom ---
-    const g = svg.append('g');
-    gRef.current = g;
-
-    const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.2, 5])
-      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
-        g.attr('transform', event.transform.toString());
-      });
-
-    zoomRef.current = zoom;
-    svg.call(zoom);
-
-    // Apply initial zoomed-out centered transform so all 9 clusters fit cleanly on load
-    const initialScale = 0.72;
-    const initialTransform = d3.zoomIdentity
-      .translate(dimensions.width / 2, dimensions.height / 2)
-      .scale(initialScale)
-      .translate(-dimensions.width / 2, -dimensions.height / 2);
-    svg.call(zoom.transform, initialTransform);
-
-    // Click on background to deselect
-    svg.on('click', (event: MouseEvent) => {
-      if (event.target === svgRef.current) {
-        onNodeSelectRef.current(null);
-      }
-    });
-
-    // --- Cluster hulls ---
-    const clusters = [...new Set(nodes.map(n => n.cluster))] as ClusterName[];
-
-    g.selectAll('.cluster-hull')
-      .data(clusters)
-      .join('path')
-      .attr('class', 'cluster-hull')
-      .attr('fill', c => CLUSTER_COLORS[c])
-      .attr('fill-opacity', 0.04)
-      .attr('stroke', c => CLUSTER_COLORS[c])
-      .attr('stroke-opacity', 0.12)
-      .attr('stroke-width', 1);
-
-    // Cluster labels
-    g.selectAll('.cluster-label')
-      .data(clusters)
-      .join('text')
-      .attr('class', 'cluster-label')
-      .attr('text-anchor', 'middle')
-      .attr('fill', c => CLUSTER_COLORS[c])
-      .attr('fill-opacity', 0.4)
-      .attr('font-size', '13px')
-      .attr('font-weight', 'bold')
-      .text(c => CLUSTER_LABELS[c]);
-
-    // --- Edges ---
-    const nodeIndex = new Map(simNodesRef.current.map(n => [n.id, n]));
-    const edgeData = edges
-      .map(e => ({
-        source: nodeIndex.get(e.source)!,
-        target: nodeIndex.get(e.target)!,
-        type: e.type,
-        note: e.note,
-      }))
-      .filter(e => e.source && e.target);
-
-    g.selectAll('.edge-line')
-      .data(edgeData)
-      .join('line')
-      .attr('class', 'edge-line')
-      .attr('stroke', d => EDGE_COLORS[d.type])
-      .attr('stroke-width', 1.2)
-      .attr('stroke-opacity', 0.45)
-      .attr('marker-end', d => `url(#arrow-${d.type})`);
-
-    // --- Node groups ---
-    const handlers = dragHandlers();
-
-    const nodeGroups = g.selectAll<SVGGElement, SimNode>('.node-group')
-      .data(simNodesRef.current, (d: SimNode) => d.id)
-      .join('g')
-      .attr('class', 'node-group')
-      .attr('cursor', 'pointer')
-      .call(d3.drag<SVGGElement, SimNode>()
-        .on('start', handlers.start)
-        .on('drag', handlers.drag)
-        .on('end', handlers.end))
-      .on('click', (event: MouseEvent, d: SimNode) => {
-        event.stopPropagation();
-        onNodeSelectRef.current(d.id);
-      })
-      .on('mouseenter', (_event: MouseEvent, d: SimNode) => {
-        setHoveredNodeId(d.id);
-      })
-      .on('mouseleave', () => {
-        setHoveredNodeId(null);
-      });
-
-    // Native hover tooltip
-    nodeGroups.append('title')
-      .text(d => `${d.label} — ${d.description}`);
-
-    // Node shapes
-    nodeGroups.each(function (d) {
-      const el = d3.select(this);
-      const path = shapePath(d.shape, NODE_RADIUS);
-      if (path) {
-        el.append('path')
-          .attr('d', path)
-          .attr('fill', NODE_COLORS[d.color])
-          .attr('fill-opacity', 0.15)
-          .attr('stroke', NODE_COLORS[d.color])
-          .attr('stroke-width', 1.5)
-          .attr('filter', 'url(#glow)');
-      } else {
-        el.append('circle')
-          .attr('r', NODE_RADIUS)
-          .attr('fill', NODE_COLORS[d.color])
-          .attr('fill-opacity', 0.15)
-          .attr('stroke', NODE_COLORS[d.color])
-          .attr('stroke-width', 1.5)
-          .attr('filter', 'url(#glow)');
-      }
-    });
-
-    // Era dots
-    nodeGroups.append('circle')
-      .attr('class', 'era-dot')
-      .attr('cx', NODE_RADIUS * 0.65)
-      .attr('cy', -NODE_RADIUS * 0.65)
-      .attr('r', 2.5)
-      .attr('fill', d => ERA_COLORS[d.era]);
-
-    // Labels
-    nodeGroups.append('text')
-      .attr('class', 'node-label')
-      .attr('text-anchor', 'middle')
-      .attr('dy', 24)
-      .attr('fill', '#c8c8d0')
-      .attr('font-size', '9px')
-      .attr('paint-order', 'stroke')
-      .attr('stroke', '#0a0a1a')
-      .attr('stroke-width', 3)
-      .attr('stroke-linecap', 'round')
-      .attr('stroke-linejoin', 'round')
-      .text(d => d.label);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, edges, dimensions, simNodesRef]);
-
-  // Fit bounding box when resetViewCounter increments
-  useEffect(() => {
-    if (resetViewCounter === 0) return;
-    if (!svgRef.current || !zoomRef.current || !dimensions.width || !dimensions.height) return;
-
-    const targetNodes = filterCluster === 'all'
-      ? simNodesRef.current
-      : simNodesRef.current.filter(n => n.cluster === filterCluster);
-
-    if (!targetNodes.length) return;
-
-    const minX = d3.min(targetNodes, n => n.x) ?? 0;
-    const maxX = d3.max(targetNodes, n => n.x) ?? dimensions.width;
-    const minY = d3.min(targetNodes, n => n.y) ?? 0;
-    const maxY = d3.max(targetNodes, n => n.y) ?? dimensions.height;
-
-    const pad = 90;
-    const boxW = Math.max(maxX - minX + pad * 2, 200);
-    const boxH = Math.max(maxY - minY + pad * 2, 200);
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-
-    const scale = Math.min(
-      1.4,
-      Math.max(0.35, 0.88 * Math.min(dimensions.width / boxW, dimensions.height / boxH)),
-    );
-    const nextTransform = d3.zoomIdentity
-      .translate(dimensions.width / 2 - cx * scale, dimensions.height / 2 - cy * scale)
-      .scale(scale);
-
-    d3.select(svgRef.current)
-      .transition()
-      .duration(400)
-      .call(zoomRef.current.transform, nextTransform);
-  }, [resetViewCounter, filterCluster, dimensions.width, dimensions.height, simNodesRef]);
-
-  // Smoothly pan to selected node when it sits outside the inner 60% of the viewport
-  useEffect(() => {
-    if (!selectedNodeId || !svgRef.current || !zoomRef.current) return;
-    if (!dimensions.width || !dimensions.height) return;
-
-    const target = simNodesRef.current.find(n => n.id === selectedNodeId);
-    if (!target) return;
-
-    const current = d3.zoomTransform(svgRef.current);
-    const screenX = target.x * current.k + current.x;
-    const screenY = target.y * current.k + current.y;
-
-    const marginX = dimensions.width * 0.2;
-    const marginY = dimensions.height * 0.2;
-    const insideInner60 =
-      screenX >= marginX &&
-      screenX <= dimensions.width - marginX &&
-      screenY >= marginY &&
-      screenY <= dimensions.height - marginY;
-
-    if (insideInner60) return;
-
-    const nextScale = Math.max(current.k, 0.9);
-    const nextTransform = d3.zoomIdentity
-      .translate(dimensions.width / 2 - target.x * nextScale, dimensions.height / 2 - target.y * nextScale)
-      .scale(nextScale);
-
-    d3.select(svgRef.current)
-      .transition()
-      .duration(350)
-      .call(zoomRef.current.transform, nextTransform);
-  }, [selectedNodeId, dimensions.width, dimensions.height, simNodesRef]);
-
-  // Unified opacity effect: handles era filter, cluster filter, hover preview, and selection highlighting
-  useEffect(() => {
-    const g = gRef.current;
-    if (!g) return;
-
-    const activeFocusId = selectedNodeId ?? hoveredNodeId;
-    const isHoverOnly = selectedNodeId == null && hoveredNodeId != null;
-
-    const connectedIds = new Set<string>();
-    if (activeFocusId != null) {
-      connectedIds.add(activeFocusId);
-      for (const e of edges) {
-        if (e.source === activeFocusId) connectedIds.add(e.target);
-        if (e.target === activeFocusId) connectedIds.add(e.source);
+    const directions: Record<string, number[]> = {
+      ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+    };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const [dx, dy] = direction;
+    let best = Infinity;
+    let next: Vertex | undefined;
+    for (const other of visible) {
+      const x = other.x - p.x, y = other.y - p.y;
+      const along = x * dx + y * dy;
+      const distance = along + 2 * Math.abs(x * dy - y * dx);
+      if (along > 0 && distance < best) {
+        next = other;
+        best = distance;
       }
     }
+    if (next) svg.current?.querySelector<SVGGElement>(`[data-id="${next.id}"]`)?.focus({ preventScroll: true });
+  }
 
-    g.selectAll<SVGGElement, SimNode>('.node-group')
-      .attr('opacity', d => {
-        let opacity = 1;
-        if (filterEra !== 'all' && d.era !== filterEra) opacity = 0.06;
-        if (filterCluster !== 'all' && d.cluster !== filterCluster) opacity = Math.min(opacity, 0.07);
-        if (activeFocusId != null && !connectedIds.has(d.id)) {
-          opacity = Math.min(opacity, isHoverOnly ? 0.25 : 0.15);
+  return <>
+    <svg className="network" ref={svg} aria-label="Performance knowledge graph"
+      onClick={() => onSelect(null)} onPointerLeave={() => setHover(null)}>
+      <defs>
+        {Object.entries(EDGE_COLORS).map(([type, color]) =>
+          <marker key={type} id={type} viewBox="0 -4 8 8" refX="7" refY="0" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0-3.5 8 0 0 3.5Z" fill={color} />
+          </marker>)}
+        {Object.entries(CLUSTER_COLORS).map(([cluster, color]) => <radialGradient key={cluster} id={'glow-' + cluster}>
+          <stop stopColor={color} stopOpacity=".23" />
+          <stop stopColor={color} stopOpacity=".07" offset=".42" />
+          <stop stopColor={color} stopOpacity="0" offset="1" />
+        </radialGradient>)}
+        <linearGradient id="shine" x2=".3" y2="1">
+          <stop stopColor="white" stopOpacity=".32" />
+          <stop stopColor="white" stopOpacity="0" offset=".7" />
+          <stop stopColor="black" stopOpacity=".14" offset="1" />
+        </linearGradient>
+      </defs>
+      <g className="edges" fill="none" pointerEvents="none">
+        {edges.map((e, i) => {
+          const a = index.get(e.source)!, b = index.get(e.target)!;
+          const highlight = focus === e.source || focus === e.target;
+          if ((selected || !links) && !highlight) return null;
+          const same = a.cluster === b.cluster;
+          const faded = focus || !matches.has(a.id) || !matches.has(b.id);
+          return <path key={i} d={arc(a, b, highlight)}
+            stroke={highlight ? EDGE_COLORS[e.type] : CLUSTER_COLORS[a.cluster]}
+            strokeWidth={highlight ? 1.65 : 1}
+            opacity={highlight ? .93 : faded ? .045 : same ? .49 : .205}
+            markerEnd={highlight ? `url(#${e.type})` : undefined} />;
+        })}
+      </g>
+      {projected.map(p => {
+        const label = positions?.get(p.id);
+        const color = CLUSTER_COLORS[p.cluster];
+        const current = p.id === focus;
+        const faded = dim(p.id);
+        const r = p.radius;
+        return <g key={p.id} data-id={p.id} className="vertex" transform={`translate(${p.x} ${p.y})`}
+          tabIndex={entry?.id === p.id ? 0 : -1} onKeyDown={e => moveFocus(e, p)}
+          onFocus={e => { if (e.target.matches(':focus-visible')) setHover(p.id); }}
+          onBlur={() => setHover(null)}
+          role="button" aria-label={p.label} aria-pressed={selected === p.id}
+          opacity={faded ? selected ? 0 : focus ? .35 : .12 : 1}
+          aria-hidden={!!selected && faded} pointerEvents={selected && faded ? 'none' : undefined}
+          onClick={event => { event.stopPropagation(); setHover(null); onSelect(p.id); }}
+          onPointerMove={event => { if (!event.buttons && event.pointerType === 'mouse') setHover(p.id); }}
+          onPointerLeave={() => setHover(null)}>
+          <circle className="hit" r={Math.max(11, r + 4)} fill="transparent" />
+          <g fill={color} pointerEvents="none">
+            <circle r={r * 3.6} fill={`url(#glow-${p.cluster})`} />
+            {(current || p.degree >= 8) && <circle r={r + 4} fill="none" stroke={color} opacity={current ? 1 : .47} strokeWidth={current ? 2 : 1} />}
+            <g transform={`scale(${r / 10})`} stroke="white" strokeOpacity={current ? .9 : .36} strokeWidth=".9">
+              <g fill={color}><SymbolPath shape={p.shape} /></g>
+              <g fill="url(#shine)" stroke="none"><SymbolPath shape={p.shape} /></g>
+            </g>
+          </g>
+          {label && <text x={label.x} y={label.y} dy=".34em">{label.text}</text>}
+          {selected === p.id && <text y={r + 20} className="selected-label">{p.label}</text>}
+        </g>;
+      })}
+    </svg>
+    {active && <div className="tooltip" style={{
+      left: Math.max(8, Math.min(size.width - 246, active.x - 119)),
+      top: active.y < 155 ? active.y + active.radius + 14 : active.y - active.radius - 14,
+      transform: active.y < 155 ? undefined : 'translateY(-100%)',
+    }}>
+      <small style={{ color: CLUSTER_COLORS[active.cluster] }}>{CLUSTER_LABELS[active.cluster]} · {SHAPES[active.shape]}</small>
+      <strong>{active.label}</strong><p>{active.description}</p>
+    </div>}
+    <div className="zoom dock">
+      {(['minus', 'plus'] as const).map((name, i) =>
+        <button key={name} title={i ? 'Zoom in' : 'Zoom out'} disabled={i ? view.k >= 8 : view.k <= .5}
+          onClick={() => select(svg.current!).interrupt().transition().duration(duration() * .6)
+            .call(behavior.scaleBy, i ? 1.35 : 1 / 1.35)}><Icon name={name} /></button>)}
+      <button className="percent" title="Reset zoom" onClick={() => navigate(zoomIdentity)}>{Math.round(view.k * 100)}%</button>
+      <button className="fit" title="Fit view" onClick={() => {
+        if (selected) {
+          const group = points.filter(p => p.id === selected || neighbors.has(p.id));
+          return navigate(group.some(p => p.x < 0 || p.x > size.width || p.y < 0 || p.y > size.height)
+            ? fit(group, size) : zoomIdentity);
         }
-        return opacity;
-      });
-
-    g.selectAll<SVGLineElement, { source: SimNode; target: SimNode }>('.edge-line')
-      .attr('opacity', d => {
-        let opacity = 0.45;
-        if (filterEra !== 'all' && !(d.source.era === filterEra && d.target.era === filterEra)) {
-          opacity = 0.03;
-        }
-        if (filterCluster !== 'all' && !(d.source.cluster === filterCluster && d.target.cluster === filterCluster)) {
-          opacity = Math.min(opacity, 0.03);
-        }
-        if (activeFocusId != null) {
-          const isConnected = d.source.id === activeFocusId || d.target.id === activeFocusId;
-          if (isConnected) {
-            opacity = isHoverOnly ? 0.85 : Math.max(opacity, 0.75);
-          } else {
-            opacity = Math.min(opacity, 0.05);
-          }
-        }
-        return opacity;
-      });
-
-    g.selectAll<SVGPathElement, ClusterName>('.cluster-hull')
-      .attr('fill-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.04 : 0.01))
-      .attr('stroke-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.12 : 0.03));
-
-    g.selectAll<SVGTextElement, ClusterName>('.cluster-label')
-      .attr('fill-opacity', c => (filterCluster === 'all' || filterCluster === c ? 0.4 : 0.08));
-  }, [selectedNodeId, hoveredNodeId, filterEra, filterCluster, edges]);
-
-  return <svg ref={svgRef} style={{ width: '100%', height: '100%' }} />;
+        const shown = points.filter(p => matches.has(p.id));
+        navigate(shown.length && (shown.length !== points.length || Object.keys(moved).length) ? fit(shown, size) : zoomIdentity);
+      }}><Icon name="fit" /></button>
+    </div>
+    {!selected && size.width > 0 && <button className="minimap dock" title="Recenter graph" onClick={event => {
+      const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+      const x = event.detail ? (event.clientX - left) / width : .5;
+      const y = event.detail ? (event.clientY - top) / height : .5;
+      navigate(zoomIdentity.translate(size.width / 2, size.height / 2).scale(view.k)
+        .translate(-x * size.width, -y * size.height));
+    }}>
+      <svg viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
+        {points.map(p => <circle key={p.id} cx={p.x} cy={p.y} r={size.width / 109}
+          opacity={matches.has(p.id) ? .9 : .2} fill={CLUSTER_COLORS[p.cluster]} />)}
+        <rect x={view.invertX(0)} y={view.invertY(0)} width={size.width / view.k} height={size.height / view.k}
+          stroke="#ffffff80" vectorEffect="non-scaling-stroke" strokeWidth={2} fill="#ffffff08" />
+      </svg>
+    </button>}
+  </>;
 }

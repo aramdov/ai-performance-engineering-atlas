@@ -1,36 +1,15 @@
-import type { ColorCategory, EdgeType, ClusterName } from '../types/graph';
-
-export const NODE_COLORS: Record<ColorCategory, string> = {
-  memory: '#f59e0b',
-  parallelism: '#3b82f6',
-  quantization: '#a855f7',
-  scheduling: '#eab308',
-  kernel: '#10b981',
-  system: '#06b6d4',
-  emerging: '#ef4444',
-  foundational: '#e2e8f0',
-  data_io: '#ec4899',
-  infra: '#14b8a6',
-};
-
-export const EDGE_COLORS: Record<EdgeType, string> = {
-  enables: '#4ade80',
-  conflicts: '#f87171',
-  prerequisite: '#60a5fa',
-  subsumes: '#c084fc',
-  composable: '#fbbf24',
-};
+import type { ClusterName, ColorCategory, EdgeType, Era, NodeShape } from '../types/graph';
 
 export const CLUSTER_COLORS: Record<ClusterName, string> = {
-  memory: '#f59e0b',
-  parallelism: '#3b82f6',
-  quantization: '#a855f7',
-  kernel: '#10b981',
-  inference: '#eab308',
-  systems: '#06b6d4',
-  foundational: '#e2e8f0',
-  data_io: '#ec4899',
-  infra: '#14b8a6',
+  memory: '#619fff',
+  parallelism: '#b190ff',
+  quantization: '#f683c4',
+  kernel: '#55dc98',
+  inference: '#ff9058',
+  systems: '#50d7f6',
+  foundational: '#f5ca59',
+  data_io: '#ff727c',
+  infra: '#59dbc6',
 };
 
 export const CLUSTER_LABELS: Record<ClusterName, string> = {
@@ -43,4 +22,31 @@ export const CLUSTER_LABELS: Record<ClusterName, string> = {
   foundational: 'Foundational',
   data_io: 'Data & Host I/O',
   infra: 'Profiling & Infra',
+};
+
+export const DOMAINS: Record<ColorCategory, string> = {
+  memory: 'Memory', parallelism: 'Parallelism', quantization: 'Quantization',
+  scheduling: 'Scheduling', kernel: 'Kernels', system: 'Systems',
+  emerging: 'Emerging', foundational: 'Foundational', data_io: 'Data & Host I/O', infra: 'Profiling & Infra',
+};
+
+export const RELATIONS: Record<EdgeType, [string, string]> = {
+  enables: ['Enables', 'Enabled by'],
+  prerequisite: ['Prerequisite for', 'Requires'],
+  composable: ['Composes with', 'Composes with'],
+  subsumes: ['Subsumes', 'Subsumed by'],
+  conflicts: ['Conflicts with', 'Conflicts with'],
+};
+
+export const EDGE_COLORS: Record<EdgeType, string> = {
+  enables: '#62dda1', prerequisite: '#79b1ff', composable: '#ffce6a',
+  subsumes: '#bf9aff', conflicts: '#ff7a82',
+};
+
+export const SHAPES: Record<NodeShape, string> = {
+  hexagon: 'Technique', circle: 'Concept', square: 'Hardware constraint', pentagon: 'Open problem',
+};
+
+export const ERAS: Record<Era, string> = {
+  pre2020: 'Pre-2020', '2020-2022': '2020–2022', '2023-2024': '2023–2024', '2025+': '2025+',
 };

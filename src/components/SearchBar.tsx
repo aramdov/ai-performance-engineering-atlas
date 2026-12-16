@@ -1,266 +1,86 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphNode, Paper } from '../types/graph';
-import { NODE_COLORS, CLUSTER_LABELS } from '../constants/colors';
+import { CLUSTER_COLORS, CLUSTER_LABELS } from '../constants/colors';
+import { Icon, Shape } from './Icon';
 
 interface SearchBarProps {
   nodes: GraphNode[];
   paperIndex: Map<string, Paper>;
-  onSelect: (nodeId: string) => void;
+  onSelect: (id: string, paper?: string) => void;
 }
 
-interface SearchResult {
-  node: GraphNode;
-  matchType: 'label' | 'description' | 'insight' | 'paper';
-}
+const normalize = (s: string) => s.toLowerCase().replace(/[\s_-]/g, '');
 
-function searchNodes(
-  nodes: GraphNode[],
-  paperIndex: Map<string, Paper>,
-  query: string,
-): SearchResult[] {
-  if (!query.trim()) return [];
-
-  const lowerQuery = query.toLowerCase();
-  const labelMatches: SearchResult[] = [];
-  const descriptionMatches: SearchResult[] = [];
-  const insightMatches: SearchResult[] = [];
-  const paperMatches: SearchResult[] = [];
-
-  for (const node of nodes) {
-    if (node.label.toLowerCase().includes(lowerQuery)) {
-      labelMatches.push({ node, matchType: 'label' });
-    } else if (node.description.toLowerCase().includes(lowerQuery)) {
-      descriptionMatches.push({ node, matchType: 'description' });
-    } else if (node.keyInsight?.toLowerCase().includes(lowerQuery)) {
-      insightMatches.push({ node, matchType: 'insight' });
-    } else if (node.paperIds?.length) {
-      const matchedPaper = node.paperIds.some((pid) => {
-        const paper = paperIndex.get(pid);
-        if (!paper) return false;
-        return (
-          paper.title.toLowerCase().includes(lowerQuery) ||
-          paper.authors.toLowerCase().includes(lowerQuery)
-        );
-      });
-      if (matchedPaper) {
-        paperMatches.push({ node, matchType: 'paper' });
-      }
-    }
-  }
-
-  return [
-    ...labelMatches,
-    ...descriptionMatches,
-    ...insightMatches,
-    ...paperMatches,
-  ].slice(0, 12);
+function search(nodes: GraphNode[], paperIndex: Map<string, Paper>, query: string) {
+  const term = normalize(query);
+  return nodes.map(node => {
+    const label = normalize(node.label);
+    const paper = node.paperIds?.map(id => paperIndex.get(id))
+      .find(p => p && normalize(p.title + ' ' + p.authors).includes(term));
+    const rank = label === term ? 0 : label.startsWith(term) ? 1 : label.includes(term) ? 2 :
+      paper ? 3 : normalize(node.description).includes(term) ? 4 :
+        node.keyInsight && normalize(node.keyInsight).includes(term) ? 5 : 6;
+    return { node, paper: rank === 3 ? paper : undefined, rank };
+  }).filter(item => item.rank < 6).sort((a, b) => a.rank - b.rank);
 }
 
 export function SearchBar({ nodes, paperIndex, onSelect }: SearchBarProps) {
   const [query, setQuery] = useState('');
-  const [highlightIndex, setHighlightIndex] = useState(-1);
-  const [isFocused, setIsFocused] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const results = useMemo(() => search(nodes, paperIndex, query), [nodes, paperIndex, query]);
+  const show = open && !!query.trim();
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const results = useMemo(
-    () => searchNodes(nodes, paperIndex, query),
-    [nodes, paperIndex, query],
-  );
-
-  // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
-    function handleGlobalKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    function keydown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
         e.preventDefault();
-        inputRef.current?.focus();
+        input.current?.focus();
+        input.current?.select();
       }
     }
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
   }, []);
 
-  // Click outside to close
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setIsFocused(false);
-        setQuery('');
-        setHighlightIndex(-1);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const selectResult = useCallback(
-    (nodeId: string) => {
-      onSelect(nodeId);
-      setQuery('');
-      setHighlightIndex(-1);
-      setIsFocused(false);
-      inputRef.current?.blur();
-    },
-    [onSelect],
-  );
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') {
-      setQuery('');
-      setHighlightIndex(-1);
-      setIsFocused(false);
-      inputRef.current?.blur();
-      return;
-    }
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightIndex((prev) =>
-        prev < results.length - 1 ? prev + 1 : prev,
-      );
-      return;
-    }
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightIndex((prev) => (prev > 0 ? prev - 1 : prev));
-      return;
-    }
-
-    if (e.key === 'Enter' && highlightIndex >= 0 && results[highlightIndex]) {
-      e.preventDefault();
-      selectResult(results[highlightIndex].node.id);
+  function choose(i: number) {
+    const result = results[i];
+    if (result) {
+      onSelect(result.node.id, result.paper?.id);
+      input.current?.blur();
     }
   }
 
-  const showDropdown = isFocused && query.trim().length > 0 && results.length > 0;
-
-  return (
-    <div
-      ref={containerRef}
-      style={{
-        position: 'absolute',
-        top: 56,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 15,
-      }}
-    >
-      {/* Search input wrapper */}
-      <div style={{ position: 'relative' }}>
-        {/* Search icon */}
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#888"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{
-            position: 'absolute',
-            left: 10,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-          }}
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setHighlightIndex(-1);
-          }}
-          onFocus={() => setIsFocused(true)}
-          onKeyDown={handleKeyDown}
-          placeholder="Search nodes & papers... (⌘K)"
-          style={{
-            width: 300,
-            background: 'rgba(12, 12, 20, 0.92)',
-            border: `1px solid ${isFocused ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.12)'}`,
-            borderRadius: showDropdown ? '8px 8px 0 0' : 8,
-            padding: '8px 12px 8px 32px',
-            color: '#e0e0e0',
-            fontSize: 12,
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
-        />
-      </div>
-
-      {/* Dropdown results */}
-      {showDropdown && (
-        <div
-          style={{
-            background: 'rgba(12, 12, 20, 0.95)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
-            maxHeight: 280,
-            overflowY: 'auto',
-            width: 300,
-            boxSizing: 'border-box',
-          }}
-        >
-          {results.map((result, index) => (
-            <div
-              key={result.node.id}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                selectResult(result.node.id);
-              }}
-              onMouseEnter={() => setHighlightIndex(index)}
-              style={{
-                padding: '6px 12px',
-                cursor: 'pointer',
-                background:
-                  index === highlightIndex
-                    ? 'rgba(255,255,255,0.06)'
-                    : 'transparent',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 12,
-                  color: NODE_COLORS[result.node.color],
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {result.node.label}
-              </span>
-              <span
-                style={{
-                  fontSize: 10,
-                  color: '#666',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {CLUSTER_LABELS[result.node.cluster]}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return <div className={'search' + (open ? ' searching' : '')}>
+    <Icon name="search" size={19} />
+    <input ref={input} role="combobox" aria-label="Search nodes and papers"
+      aria-expanded={show} aria-controls="results" aria-autocomplete="list"
+      aria-activedescendant={show && results.length ? 'match-' + highlight : undefined}
+      placeholder="Search nodes and papers…" value={query}
+      onFocus={() => setOpen(true)} onBlur={() => { setOpen(false); setQuery(''); setHighlight(0); }}
+      onChange={e => { setQuery(e.target.value); setHighlight(0); }}
+      onKeyDown={e => {
+        if (e.key === 'Escape') { e.stopPropagation(); input.current?.blur(); }
+        if (!show || !results.length) return;
+        if (e.key === 'Enter') choose(highlight);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const i = (highlight + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+          setHighlight(i);
+          document.getElementById('match-' + i)?.scrollIntoView({ block: 'nearest' });
+        }
+      }} />
+    {open ? <button title="Close search" onMouseDown={e => e.preventDefault()} onClick={() => input.current?.blur()}>
+      <Icon name="close" size={16} /></button> : <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>}
+    {show && <div id="results" className="results popover" role="listbox" onMouseDown={e => e.preventDefault()}>
+      {!results.length && <p>No matches. Try a technique, paper title or author.</p>}
+      {results.map(({ node, paper }, i) =>
+        <div id={'match-' + i} key={node.id} role="option" aria-selected={highlight === i}
+          onMouseMove={() => setHighlight(i)} onClick={() => choose(i)}>
+          <Shape shape={node.shape} color={CLUSTER_COLORS[node.cluster]} />
+          <div>{node.label}<small>{paper ? paper.title : CLUSTER_LABELS[node.cluster]}</small></div>
+        </div>)}
+    </div>}
+  </div>;
 }
